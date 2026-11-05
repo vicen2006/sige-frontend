@@ -1,59 +1,68 @@
-# SigeFrontend
+# SIGE Escolar — Frontend
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.2.6.
+Interfaz web de **SIGE Escolar**, un sistema de gestión escolar (proyecto de portafolio). Consume el backend de microservicios [SIGE](https://github.com/vicen2006/SIGE) a través de su gateway.
 
-## Development server
+Cliente ficticio: Colegio Santa Marta (Valparaíso). El criterio de diseño está en [`docs/diseno-brief.md`](docs/diseno-brief.md).
 
-To start a local development server, run:
+## Stack
 
-```bash
-ng serve
-```
+- Angular 22 (componentes standalone, signals, control flow `@if` / `@for`)
+- TypeScript estricto
+- Tailwind CSS v4 + Angular CDK (sin Angular Material)
+- Vitest para pruebas unitarias
+- Tipografías Fraunces y Atkinson Hyperlegible Next, alojadas localmente
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+## Requisitos
 
-## Code scaffolding
+- Node.js 20 o superior y npm
+- El backend SIGE corriendo; el gateway debe responder en `http://localhost:8080`
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+## Puesta en marcha
 
 ```bash
-ng generate --help
+npm install
+npm start
 ```
 
-## Building
+La aplicación queda en `http://localhost:4200/`.
 
-To build the project run:
+Otros comandos:
 
 ```bash
-ng build
+npm run build   # compilación de producción en dist/
+npm test        # pruebas unitarias
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+## Estructura
 
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
+```
+src/app/
+  core/       autenticación (servicio, interceptor, guards), cliente de API, layout
+  features/   una carpeta por área: docente, directivo, inspector, apoderado, calendario, mensajería
+  shared/     componentes reutilizables (por ejemplo, el avatar)
+public/       marca, fuentes, iconos de interfaz e iconos de la app
+docs/         contrato de API, brief de diseño, specs y pendientes del backend
 ```
 
-## Running end-to-end tests
+## Documentación
 
-For end-to-end (e2e) testing, run:
+| Documento | Contenido |
+|---|---|
+| [`docs/api-contrato.md`](docs/api-contrato.md) | Endpoints, roles, DTOs y errores del backend (única fuente de verdad de la API) |
+| [`docs/diseno-brief.md`](docs/diseno-brief.md) | Identidad, densidad por rol, tono y principios de diseño |
+| [`docs/marca/`](docs/marca/) | Referencia del kit de marca y tabla de contraste |
+| [`docs/specs/`](docs/specs/) | Una especificación por pantalla, previa a implementarla |
+| [`docs/pendientes-backend.md`](docs/pendientes-backend.md) | Lo que el frontend necesita y el backend aún no ofrece |
+| [`CLAUDE.md`](CLAUDE.md) | Reglas de trabajo para desarrollar con Claude Code |
 
-```bash
-ng e2e
-```
+## Forma de trabajo
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+Desarrollo guiado por especificaciones: cada pantalla parte con una spec en `docs/specs/`, se implementa solo lo que dice y se revisa su diseño y accesibilidad antes de cerrarla.
 
-## Additional Resources
+## Autenticación
 
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+El inicio de sesión usa `POST /api/identidad/auth/login`. El token JWT se envía en cada petición con un interceptor, y las rutas y el menú dependen del rol activo (Directivo, Administrativo, Docente, Inspector, Apoderado o Estudiante).
+
+## Estado
+
+En construcción: base del proyecto, marca y diseño listos; siguiente paso, la autenticación y la primera pantalla.
