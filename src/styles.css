@@ -1,0 +1,21 @@
+@import "tailwindcss";
+
+/* Tokens de marca SIGE (kit sige-brand). Generan utilidades: bg-sige-papel, text-sige-tinta, etc. */
+@theme {
+  --color-sige-tinta:      #1F3F8F; /* primario: símbolo, títulos, enlaces */
+  --color-sige-tapa:       #16223F; /* fondo oscuro, texto principal */
+  --color-sige-rojo-marca: #C0474D; /* SOLO marca: cinta del símbolo, "Escolar" */
+  --color-sige-rojo-alerta:#B3262E; /* SOLO estados: errores, notas bajo 4,0, destructivas */
+  --color-sige-rojo-claro: #E8878C; /* rojo sobre fondos oscuros */
+  --color-sige-papel:      #F4EFE3; /* fondo de página */
+  --color-sige-blanco:     #FDFAF3; /* tarjetas, superficies, texto sobre tinta */
+  --font-titulo: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-texto: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+body {
+  margin: 0;
+  background: var(--color-sige-papel);
+  color: var(--color-sige-tapa);
+  font-family: var(--font-texto);
+}
