@@ -4,7 +4,7 @@ Frontend de **SIGE Escolar**, un sistema de gestión escolar (proyecto de portaf
 
 ## Reglas que siempre se cumplen
 1. **No inventes endpoints, campos ni roles.** La única fuente de verdad de la API es `docs/api-contrato.md`. Si una pantalla necesita algo que no está ahí, no lo simules: anótalo en `docs/pendientes-backend.md` y avísame.
-2. **Antes de implementar una pantalla, debe existir su spec** en `docs/specs/`. Si no existe, propón una usando `docs/specs/_plantilla.md` y espera mi aprobación.
+2. **Antes de implementar una funcionalidad, debe existir su spec** en `specs/` (formato `NN-nombre.md`) y estar en estado **Aprobado**; ese cambio lo hago yo. Si no existe, se crea con `/spec` y se espera mi aprobación. Las specs se implementan con `/spec-impl`, paso a paso. No cambies el alcance de una spec desde el código: los cambios van en la spec.
 3. **Diseño:** sigue `docs/diseno-brief.md`. Prohibido el aspecto genérico de IA: fuente Inter por defecto, gradientes morados, tarjetas dentro de tarjetas, texto gris sobre fondos de color, iconos decorativos sin función. Usa los tokens de diseño definidos (colores, tipografía, espaciado); no valores sueltos.
 4. Todo el texto visible está en **español de Chile**, claro y sin jerga técnica. Los mensajes de error del backend (`mensaje`) pueden mostrarse tal cual.
 5. Cada pantalla maneja explícitamente los estados **cargando, vacío, error y sin permiso**.
@@ -29,12 +29,13 @@ src/app/
   core/        auth (servicio, interceptor, guards), api (cliente por servicio), layout
   features/    una carpeta por área: docente/, directivo/, inspector/, apoderado/, calendario/, mensajeria/
   shared/      componentes de UI reutilizables y pipes
-docs/          api-contrato.md, diseno-brief.md, specs/, pendientes-backend.md
+specs/         una spec por funcionalidad (01-servicio-de-sesion.md, ...)
+docs/          api-contrato.md, diseno-brief.md, marca/, pendientes-backend.md
 ```
 
-## Flujo de trabajo por pantalla
-1. Spec aprobada en `docs/specs/<pantalla>.md`.
-2. Modo plan: propón archivos a crear/modificar antes de escribir código.
+## Flujo de trabajo por spec
+1. Spec aprobada en `specs/NN-nombre.md` (se crea con `/spec`).
+2. `/spec-impl NN-nombre` crea la rama `spec-NN-nombre` e implementa paso a paso, pausando para revisar cada cambio.
 3. Implementa solo lo de la spec.
 4. Revisa diseño y accesibilidad (`/critique`, `/audit` si Impeccable está instalado).
 5. Compila (`ng build`) sin errores ni warnings nuevos, y prueba el flujo contra el backend real.
