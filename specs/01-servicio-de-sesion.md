@@ -1,6 +1,6 @@
 # SPEC 01 — Servicio de sesión
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** ninguna (el proyecto base ya está creado)
 > **Fecha:** 2026-11-16
 > **Objetivo:** Un servicio central que inicia y cierra la sesión, guarda el token en `localStorage` y expone el rol activo, para que el resto de la aplicación consulte quién es el usuario y con qué rol actúa.
