@@ -1,0 +1,152 @@
+import { TestBed } from '@angular/core/testing';
+import { AuthService } from './auth.service';
+
+function base64Url(texto: string): string {
+  const bytes = new TextEncoder().encode(texto);
+  const binario = Array.from(bytes, (b) => String.fromCharCode(b)).join('');
+  return btoa(binario).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function crearToken(roles: { personaRolId: number; rol: string }[], exp?: number): string {
+  const payload = {
+    sub: '12',
+    usuario: 'ana',
+    exp: exp ?? Math.floor(Date.now() / 1000) + 3600,
+    roles,
+  };
+  return `${base64Url('{"alg":"HS256"}')}.${base64Url(JSON.stringify(payload))}.firma`;
+}
+
+const UN_ROL = [{ personaRolId: 7, rol: 'DOCENTE' }];
+const DOS_ROLES = [
+  { personaRolId: 7, rol: 'DOCENTE' },
+  { personaRolId: 9, rol: 'APODERADO' },
+];
+
+function crearServicio(): AuthService {
+  return TestBed.inject(AuthService);
+}
+
+describe('AuthService', () => {
+  beforeEach(() => localStorage.clear());
+
+  describe('restaurar', () => {
+    it('sin nada guardado deja la sesión vacía', () => {
+      const auth = crearServicio();
+      auth.restaurar();
+      expect(auth.estaAutenticado()).toBe(false);
+      expect(auth.rolActivo()).toBeNull();
+      expect(auth.personaRolActivo()).toBeNull();
+      expect(auth.roles()).toEqual([]);
+    });
+
+    it('con un solo rol lo deja como rol activo', () => {
+      localStorage.setItem('sige:sesion:v1', crearToken(UN_ROL));
+      const auth = crearServicio();
+      auth.restaurar();
+      expect(auth.estaAutenticado()).toBe(true);
+      expect(auth.rolActivo()).toEqual({ personaRolId: 7, rol: 'DOCENTE' });
+      expect(auth.personaRolActivo()).toBe(7);
+    });
+
+    it('con varios roles deja el rol activo en null', () => {
+      localStorage.setItem('sige:sesion:v1', crearToken(DOS_ROLES));
+      const auth = crearServicio();
+      auth.restaurar();
+      expect(auth.estaAutenticado()).toBe(true);
+      expect(auth.roles()).toHaveLength(2);
+      expect(auth.rolActivo()).toBeNull();
+      expect(auth.personaRolActivo()).toBeNull();
+    });
+
+    it('restaura el rol activo guardado si sigue en el token', () => {
+      localStorage.setItem('sige:sesion:v1', crearToken(DOS_ROLES));
+      localStorage.setItem('sige:rol-activo:v1', '9');
+      const auth = crearServicio();
+      auth.restaurar();
+      expect(auth.personaRolActivo()).toBe(9);
+    });
+
+    it('descarta el rol guardado que ya no existe', () => {
+      localStorage.setItem('sige:sesion:v1', crearToken(DOS_ROLES));
+      localStorage.setItem('sige:rol-activo:v1', '99');
+      const auth = crearServicio();
+      auth.restaurar();
+      expect(auth.estaAutenticado()).toBe(true);
+      expect(auth.rolActivo()).toBeNull();
+    });
+
+    it('no restaura un token vencido y lo borra', () => {
+      const vencido = Math.floor(Date.now() / 1000) - 10;
+      localStorage.setItem('sige:sesion:v1', crearToken(UN_ROL, vencido));
+      localStorage.setItem('sige:rol-activo:v1', '7');
+      const auth = crearServicio();
+      auth.restaurar();
+      expect(auth.estaAutenticado()).toBe(false);
+      expect(localStorage.getItem('sige:sesion:v1')).toBeNull();
+      expect(localStorage.getItem('sige:rol-activo:v1')).toBeNull();
+    });
+
+    it('no restaura un token corrupto y no lanza error', () => {
+      localStorage.setItem('sige:sesion:v1', 'basura');
+      const auth = crearServicio();
+      expect(() => auth.restaurar()).not.toThrow();
+      expect(auth.estaAutenticado()).toBe(false);
+      expect(localStorage.getItem('sige:sesion:v1')).toBeNull();
+    });
+  });
+
+  describe('elegirRol', () => {
+    it('cambia el rol activo y lo guarda', () => {
+      localStorage.setItem('sige:sesion:v1', crearToken(DOS_ROLES));
+      const auth = crearServicio();
+      auth.restaurar();
+      auth.elegirRol(9);
+      expect(auth.rolActivo()).toEqual({ personaRolId: 9, rol: 'APODERADO' });
+      expect(localStorage.getItem('sige:rol-activo:v1')).toBe('9');
+    });
+
+    it('ignora un personaRolId que no está en el token', () => {
+      localStorage.setItem('sige:sesion:v1', crearToken(DOS_ROLES));
+      localStorage.setItem('sige:rol-activo:v1', '7');
+      const auth = crearServicio();
+      auth.restaurar();
+      auth.elegirRol(99);
+      expect(auth.personaRolActivo()).toBe(7);
+      expect(localStorage.getItem('sige:rol-activo:v1')).toBe('7');
+    });
+  });
+
+  describe('cerrarSesion', () => {
+    function conSesion(): AuthService {
+      localStorage.setItem('sige:sesion:v1', crearToken(UN_ROL));
+      const auth = crearServicio();
+      auth.restaurar();
+      return auth;
+    }
+
+    it('sin motivo borra todo y deja motivoCierre en null', () => {
+      const auth = conSesion();
+      auth.cerrarSesion();
+      expect(auth.estaAutenticado()).toBe(false);
+      expect(auth.rolActivo()).toBeNull();
+      expect(auth.motivoCierre()).toBeNull();
+      expect(localStorage.getItem('sige:sesion:v1')).toBeNull();
+      expect(localStorage.getItem('sige:rol-activo:v1')).toBeNull();
+    });
+
+    it('con motivo lo guarda en motivoCierre', () => {
+      const auth = conSesion();
+      auth.cerrarSesion('rechazada');
+      expect(auth.motivoCierre()).toBe('rechazada');
+    });
+
+    it('una segunda llamada no pisa el motivo', () => {
+      const auth = conSesion();
+      auth.cerrarSesion('vencida');
+      auth.cerrarSesion('rechazada');
+      auth.cerrarSesion();
+      expect(auth.motivoCierre()).toBe('vencida');
+    });
+  });
+});
