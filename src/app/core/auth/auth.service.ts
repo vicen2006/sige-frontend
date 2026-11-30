@@ -1,5 +1,15 @@
-import { computed, Injectable, signal } from '@angular/core';
-import { MotivoCierre, RolSesion, Sesion } from './auth.models';
+import { HttpClient } from '@angular/common/http';
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { map, Observable } from 'rxjs';
+import { ENTORNO } from '../config/entorno';
+import {
+  ErrorSesion,
+  LoginRequest,
+  LoginResponse,
+  MotivoCierre,
+  RolSesion,
+  Sesion,
+} from './auth.models';
 import {
   borrarSesion,
   guardarRolActivo,
@@ -11,6 +21,8 @@ import { decodificarJwt } from './jwt';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
+  private readonly http = inject(HttpClient);
+
   private readonly _sesion = signal<Sesion | null>(null);
   private readonly _rolActivo = signal<RolSesion | null>(null);
   private readonly _motivoCierre = signal<MotivoCierre | null>(null);
@@ -22,6 +34,24 @@ export class AuthService {
   readonly roles = computed(() => this._sesion()?.roles ?? []);
   readonly personaRolActivo = computed(() => this._rolActivo()?.personaRolId ?? null);
   readonly estaAutenticado = computed(() => this._sesion() !== null);
+
+  /**
+   * Inicia sesión. Un error HTTP se propaga tal cual y no toca el estado.
+   * Falla con `ErrorSesion` si el backend acepta pero la respuesta no sirve para abrir una sesión.
+   */
+  iniciarSesion(usuario: string, password: string): Observable<void> {
+    const cuerpo: LoginRequest = { usuario, password };
+    return this.http
+      .post<LoginResponse>(`${ENTORNO.apiUrl}/identidad/auth/login`, cuerpo)
+      .pipe(
+        map((respuesta) => {
+          if (respuesta.roles.length === 0) throw new ErrorSesion('sin-roles');
+          const sesion = decodificarJwt(respuesta.token);
+          if (sesion === null) throw new ErrorSesion('token-invalido');
+          this.establecer(sesion, null);
+        }),
+      );
+  }
 
   /** Recupera la sesión guardada, si el token sigue vigente. Se llama al arrancar la aplicación. */
   restaurar(): void {

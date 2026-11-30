@@ -1,4 +1,7 @@
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { ErrorSesion } from './auth.models';
 import { AuthService } from './auth.service';
 
 function base64Url(texto: string): string {
@@ -28,7 +31,12 @@ function crearServicio(): AuthService {
 }
 
 describe('AuthService', () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+  });
 
   describe('restaurar', () => {
     it('sin nada guardado deja la sesión vacía', () => {
@@ -93,6 +101,88 @@ describe('AuthService', () => {
       expect(() => auth.restaurar()).not.toThrow();
       expect(auth.estaAutenticado()).toBe(false);
       expect(localStorage.getItem('sige:sesion:v1')).toBeNull();
+    });
+  });
+
+  describe('iniciarSesion', () => {
+    function respuesta(token: string, roles: string[]) {
+      return { token, tipo: 'Bearer', personaId: 12, usuario: 'ana', roles };
+    }
+
+    function iniciar(auth: AuthService, cuerpo: ReturnType<typeof respuesta> | { status: number }) {
+      const http = TestBed.inject(HttpTestingController);
+      let resultado: 'ok' | unknown = undefined;
+      auth.iniciarSesion('ana', 'clave').subscribe({
+        next: () => (resultado = 'ok'),
+        error: (e: unknown) => (resultado = e),
+      });
+      const peticion = http.expectOne('/api/identidad/auth/login');
+      expect(peticion.request.method).toBe('POST');
+      expect(peticion.request.body).toEqual({ usuario: 'ana', password: 'clave' });
+      if ('status' in cuerpo) {
+        peticion.flush({ mensaje: 'Credenciales inválidas' }, { status: cuerpo.status, statusText: 'Error' });
+      } else {
+        peticion.flush(cuerpo);
+      }
+      return resultado;
+    }
+
+    it('con un solo rol deja la sesión y el rol activo', () => {
+      const token = crearToken(UN_ROL);
+      const auth = crearServicio();
+      expect(iniciar(auth, respuesta(token, ['DOCENTE']))).toBe('ok');
+      expect(auth.estaAutenticado()).toBe(true);
+      expect(auth.sesion()?.usuario).toBe('ana');
+      expect(auth.personaRolActivo()).toBe(7);
+      expect(localStorage.getItem('sige:sesion:v1')).toBe(token);
+      expect(localStorage.getItem('sige:rol-activo:v1')).toBe('7');
+    });
+
+    it('con varios roles deja el rol activo en null', () => {
+      const auth = crearServicio();
+      expect(iniciar(auth, respuesta(crearToken(DOS_ROLES), ['DOCENTE', 'APODERADO']))).toBe('ok');
+      expect(auth.estaAutenticado()).toBe(true);
+      expect(auth.roles()).toHaveLength(2);
+      expect(auth.rolActivo()).toBeNull();
+    });
+
+    it('limpia el motivo de cierre anterior', () => {
+      localStorage.setItem('sige:sesion:v1', crearToken(UN_ROL));
+      const auth = crearServicio();
+      auth.restaurar();
+      auth.cerrarSesion('vencida');
+      expect(auth.motivoCierre()).toBe('vencida');
+      iniciar(auth, respuesta(crearToken(UN_ROL), ['DOCENTE']));
+      expect(auth.motivoCierre()).toBeNull();
+    });
+
+    it('una cuenta sin roles falla con sin-roles y no deja sesión', () => {
+      const auth = crearServicio();
+      const error = iniciar(auth, respuesta(crearToken(UN_ROL), []));
+      expect(error).toBeInstanceOf(ErrorSesion);
+      expect((error as ErrorSesion).causa).toBe('sin-roles');
+      expect(auth.estaAutenticado()).toBe(false);
+      expect(localStorage.getItem('sige:sesion:v1')).toBeNull();
+    });
+
+    it('un token inválido falla con token-invalido y no deja sesión', () => {
+      const auth = crearServicio();
+      const error = iniciar(auth, respuesta('basura', ['DOCENTE']));
+      expect(error).toBeInstanceOf(ErrorSesion);
+      expect((error as ErrorSesion).causa).toBe('token-invalido');
+      expect(auth.estaAutenticado()).toBe(false);
+      expect(localStorage.getItem('sige:sesion:v1')).toBeNull();
+    });
+
+    it('un error HTTP se propaga sin tocar el estado', () => {
+      localStorage.setItem('sige:sesion:v1', crearToken(UN_ROL));
+      const auth = crearServicio();
+      auth.restaurar();
+      const error = iniciar(auth, { status: 401 });
+      expect(error).toBeInstanceOf(HttpErrorResponse);
+      expect((error as HttpErrorResponse).status).toBe(401);
+      expect(auth.estaAutenticado()).toBe(true);
+      expect(auth.personaRolActivo()).toBe(7);
     });
   });
 
