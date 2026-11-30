@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, OnDestroy, signal } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { ENTORNO } from '../config/entorno';
 import {
@@ -19,9 +19,13 @@ import {
 } from './almacen-sesion';
 import { decodificarJwt } from './jwt';
 
+/** `setTimeout` guarda el retraso en 32 bits con signo: sobre este valor dispara de inmediato. */
+const MAX_RETRASO_TIMEOUT = 2 ** 31 - 1;
+
 @Injectable({ providedIn: 'root' })
-export class AuthService {
+export class AuthService implements OnDestroy {
   private readonly http = inject(HttpClient);
+  private temporizadorVencimiento: ReturnType<typeof setTimeout> | null = null;
 
   private readonly _sesion = signal<Sesion | null>(null);
   private readonly _rolActivo = signal<RolSesion | null>(null);
@@ -77,6 +81,7 @@ export class AuthService {
   /** Cierra la sesión. Sin `motivo` es un cierre voluntario. Si ya no hay sesión, no hace nada. */
   cerrarSesion(motivo?: MotivoCierre): void {
     if (this._sesion() === null) return;
+    this.cancelarVencimiento();
     borrarSesion();
     this._sesion.set(null);
     this._rolActivo.set(null);
@@ -92,5 +97,27 @@ export class AuthService {
     this._motivoCierre.set(null);
     guardarToken(sesion.token);
     if (activo) guardarRolActivo(activo.personaRolId);
+    this.programarVencimiento(sesion.expiraEn);
+  }
+
+  ngOnDestroy(): void {
+    this.cancelarVencimiento();
+  }
+
+  /** Cierra la sesión cuando el token vence, reprogramando por tramos si el plazo excede el máximo de `setTimeout`. */
+  private programarVencimiento(expiraEn: number): void {
+    this.cancelarVencimiento();
+    const restante = Math.max(0, expiraEn - Date.now());
+    this.temporizadorVencimiento = setTimeout(() => {
+      this.temporizadorVencimiento = null;
+      if (Date.now() >= expiraEn) this.cerrarSesion('vencida');
+      else this.programarVencimiento(expiraEn);
+    }, Math.min(restante, MAX_RETRASO_TIMEOUT));
+  }
+
+  private cancelarVencimiento(): void {
+    if (this.temporizadorVencimiento === null) return;
+    clearTimeout(this.temporizadorVencimiento);
+    this.temporizadorVencimiento = null;
   }
 }

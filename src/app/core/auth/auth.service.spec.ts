@@ -1,6 +1,7 @@
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
 import { ErrorSesion } from './auth.models';
 import { AuthService } from './auth.service';
 
@@ -204,6 +205,71 @@ describe('AuthService', () => {
       auth.elegirRol(99);
       expect(auth.personaRolActivo()).toBe(7);
       expect(localStorage.getItem('sige:rol-activo:v1')).toBe('7');
+    });
+  });
+
+  describe('cierre automático por vencimiento', () => {
+    const AHORA = new Date('2026-01-01T00:00:00Z');
+    const SEGUNDO = 1000;
+    const DIA = 86_400 * SEGUNDO;
+
+    function restaurarConExp(segundosHastaVencer: number): AuthService {
+      const exp = AHORA.getTime() / 1000 + segundosHastaVencer;
+      localStorage.setItem('sige:sesion:v1', crearToken(UN_ROL, exp));
+      const auth = crearServicio();
+      auth.restaurar();
+      return auth;
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.setSystemTime(AHORA);
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it('cierra la sesión sola al vencer el token y deja el motivo en vencida', () => {
+      const auth = restaurarConExp(60);
+      vi.advanceTimersByTime(59 * SEGUNDO);
+      expect(auth.estaAutenticado()).toBe(true);
+      vi.advanceTimersByTime(1 * SEGUNDO);
+      expect(auth.estaAutenticado()).toBe(false);
+      expect(auth.motivoCierre()).toBe('vencida');
+      expect(localStorage.getItem('sige:sesion:v1')).toBeNull();
+    });
+
+    it('cerrar la sesión cancela el temporizador', () => {
+      const auth = restaurarConExp(60);
+      expect(vi.getTimerCount()).toBe(1);
+      auth.cerrarSesion();
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('con un plazo mayor al máximo de setTimeout reprograma por tramos', () => {
+      const auth = restaurarConExp(30 * 86_400);
+      vi.advanceTimersByTime(25 * DIA);
+      expect(auth.estaAutenticado()).toBe(true);
+      expect(vi.getTimerCount()).toBe(1);
+      vi.advanceTimersByTime(5 * DIA);
+      expect(auth.estaAutenticado()).toBe(false);
+      expect(auth.motivoCierre()).toBe('vencida');
+    });
+
+    it('iniciar sesión programa el vencimiento', () => {
+      const auth = crearServicio();
+      const http = TestBed.inject(HttpTestingController);
+      const exp = AHORA.getTime() / 1000 + 60;
+      auth.iniciarSesion('ana', 'clave').subscribe();
+      http.expectOne('/api/identidad/auth/login').flush({
+        token: crearToken(UN_ROL, exp),
+        tipo: 'Bearer',
+        personaId: 12,
+        usuario: 'ana',
+        roles: ['DOCENTE'],
+      });
+      expect(auth.estaAutenticado()).toBe(true);
+      vi.advanceTimersByTime(60 * SEGUNDO);
+      expect(auth.estaAutenticado()).toBe(false);
+      expect(auth.motivoCierre()).toBe('vencida');
     });
   });
 
