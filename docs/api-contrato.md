@@ -69,7 +69,7 @@ Los servicios responden `{ "timestamp", "status", "error", "mensaje" }`. El `men
 
 ### `GET /api/identidad/personas/{id}`
 - **Roles:** cualquier usuario autenticado
-- **Respuesta:** **PersonaResponse** = `{ id: number, rutDocumentoIdentidad: string, nombres: string, apellidos: string, fechaNacimiento: string, email: string, telefono: string, usuario: string }`
+- **Respuesta:** depende de quién llama. Para ADMINISTRATIVO, DIRECTIVO o la propia persona: **PersonaResponse** = `{ id: number, rutDocumentoIdentidad: string, nombres: string, apellidos: string, fechaNacimiento: string, email: string, telefono: string, usuario: string }`. Para cualquier otro: **PersonaPublicaResponse** = `{ id: number, nombres: string, apellidos: string, usuario: string }`. La interfaz debe tratar RUT, fecha de nacimiento, email y teléfono como opcionales.
 
 ### `GET /api/identidad/personas/{id}/roles`
 - **Roles:** cualquier usuario autenticado
@@ -79,6 +79,7 @@ Los servicios responden `{ "timestamp", "status", "error", "mensaje" }`. El `men
 - **Roles:** ADMINISTRATIVO, DIRECTIVO
 - **Body:** **AsignarRolRequest** = `{ nombreRol: string }`
 - **Respuesta:** **RolActivoResponse** = `{ personaRolId: number, nombreRol: string, fechaInicio: string }`
+- **Errores:** 409 si la persona ya tiene ese rol activo.
 
 ### `PATCH /api/identidad/personas/roles/{personaRolId}/desactivar`
 - **Roles:** ADMINISTRATIVO, DIRECTIVO
@@ -114,6 +115,16 @@ Los servicios responden `{ "timestamp", "status", "error", "mensaje" }`. El `men
 - **Roles:** cualquier usuario autenticado
 - **Respuesta:** **EstudianteResponse** = `{ id: number, personaRolId: number }`
 
+### `GET /api/estudiantes/estudiantes/por-persona-rol/{personaRolId}`
+- **Roles:** cualquier usuario autenticado
+- **Respuesta:** **EstudianteResponse** = `{ id: number, personaRolId: number }`
+- **Errores:** 404 si ese `personaRol` no es un estudiante.
+
+### `GET /api/estudiantes/apoderados/por-persona-rol/{personaRolId}`
+- **Roles:** cualquier usuario autenticado
+- **Respuesta:** **ApoderadoResponse** = `{ id: number, personaRolId: number }`
+- **Errores:** 404 si ese `personaRol` no es un apoderado.
+
 ### `GET /api/estudiantes/estudiantes/{estudianteId}/apoderados`
 - **Roles:** cualquier usuario autenticado
 - **Respuesta:** Lista de **ApoderadoRelacionResponse** = `{ apoderadoId: number, personaRolId: number, tipoRelacion: TipoRelacionApoderado }`
@@ -136,14 +147,18 @@ Los servicios responden `{ "timestamp", "status", "error", "mensaje" }`. El `men
 - **Respuesta:** **AsignacionDocenteResponse** = `{ id: number, docentePersonaRolId: number, asignaturaId: number, cursoId: number, fechaInicioVigencia: string, fechaTerminoVigencia: string, estado: EstadoVigencia }`
 
 ### `GET /api/academico/asignaciones-docente`
-- **Roles:** cualquier usuario autenticado
-- **Query:** `docentePersonaRolId`
+- **Roles:** ADMINISTRATIVO, DIRECTIVO, DOCENTE, INSPECTOR, APODERADO
+- **Query:** `docentePersonaRolId?`, `cursoId?` (al menos uno; si faltan ambos, 422)
 - **Respuesta:** Lista de **AsignacionDocenteResponse** = `{ id: number, docentePersonaRolId: number, asignaturaId: number, cursoId: number, fechaInicioVigencia: string, fechaTerminoVigencia: string, estado: EstadoVigencia }`
 
 ### `POST /api/academico/asignaturas`
 - **Roles:** ADMINISTRATIVO, DIRECTIVO
 - **Body:** **CrearAsignaturaRequest** = `{ nombre: string }`
 - **Respuesta:** **AsignaturaResponse** = `{ id: number, nombre: string }`
+
+### `GET /api/academico/asignaturas`
+- **Roles:** cualquier usuario autenticado
+- **Respuesta:** Lista de **AsignaturaResponse** = `{ id: number, nombre: string }`
 
 ### `GET /api/academico/asignaturas/{id}`
 - **Roles:** cualquier usuario autenticado
@@ -154,9 +169,20 @@ Los servicios responden `{ "timestamp", "status", "error", "mensaje" }`. El `men
 - **Body:** **CrearCursoRequest** = `{ nivelEducativoId: number, periodoAcademicoId: number, paralelo: string, profesorJefePersonaRolId: number }`
 - **Respuesta:** **CursoResponse** = `{ id: number, nivelEducativoId: number, periodoAcademicoId: number, paralelo: string, profesorJefePersonaRolId: number }`
 
+### `GET /api/academico/cursos`
+- **Roles:** cualquier usuario autenticado
+- **Query:** `periodoAcademicoId?`
+- **Respuesta:** Lista de **CursoResponse** = `{ id: number, nivelEducativoId: number, periodoAcademicoId: number, paralelo: string, profesorJefePersonaRolId: number }`
+
 ### `GET /api/academico/cursos/{id}`
 - **Roles:** cualquier usuario autenticado
 - **Respuesta:** **CursoResponse** = `{ id: number, nivelEducativoId: number, periodoAcademicoId: number, paralelo: string, profesorJefePersonaRolId: number }`
+
+### `GET /api/academico/matriculas`
+- **Roles:** ADMINISTRATIVO, DIRECTIVO, DOCENTE, INSPECTOR
+- **Query:** `cursoId?`, `estudianteId?` (al menos uno; si faltan ambos, 422), `estado?` (EstadoMatricula)
+- **Respuesta:** Lista de **MatriculaResponse** = `{ id: number, estudianteId: number, cursoId: number, estado: EstadoMatricula, motivo: string, fechaInicioVigencia: string, fechaTerminoVigencia: string }`
+- **Nota:** APODERADO y ESTUDIANTE no pueden consultarla (ver pendientes).
 
 ### `POST /api/academico/matriculas`
 - **Roles:** ADMINISTRATIVO
@@ -178,6 +204,10 @@ Los servicios responden `{ "timestamp", "status", "error", "mensaje" }`. El `men
 - **Body:** **CrearNivelEducativoRequest** = `{ nombre: string }`
 - **Respuesta:** **NivelEducativoResponse** = `{ id: number, nombre: string }`
 
+### `GET /api/academico/niveles-educativos`
+- **Roles:** cualquier usuario autenticado
+- **Respuesta:** Lista de **NivelEducativoResponse** = `{ id: number, nombre: string }`
+
 ### `GET /api/academico/niveles-educativos/{id}`
 - **Roles:** cualquier usuario autenticado
 - **Respuesta:** **NivelEducativoResponse** = `{ id: number, nombre: string }`
@@ -187,6 +217,11 @@ Los servicios responden `{ "timestamp", "status", "error", "mensaje" }`. El `men
 - **Body:** **CrearPeriodoAcademicoRequest** = `{ nombreAnio: string, fechaInicio: string, fechaTermino: string }`
 - **Respuesta:** **PeriodoAcademicoResponse** = `{ id: number, nombreAnio: string, fechaInicio: string, fechaTermino: string, estado: EstadoPeriodo }`
 
+### `GET /api/academico/periodos-academicos`
+- **Roles:** cualquier usuario autenticado
+- **Query:** `estado?` (ABIERTO | CERRADO)
+- **Respuesta:** Lista de **PeriodoAcademicoResponse** = `{ id: number, nombreAnio: string, fechaInicio: string, fechaTermino: string, estado: EstadoPeriodo }`
+
 ### `GET /api/academico/periodos-academicos/{id}`
 - **Roles:** cualquier usuario autenticado
 - **Respuesta:** **PeriodoAcademicoResponse** = `{ id: number, nombreAnio: string, fechaInicio: string, fechaTermino: string, estado: EstadoPeriodo }`
@@ -194,11 +229,11 @@ Los servicios responden `{ "timestamp", "status", "error", "mensaje" }`. El `men
 ### `POST /api/academico/periodos-academicos/{periodoId}/subperiodos`
 - **Roles:** ADMINISTRATIVO, DIRECTIVO
 - **Body:** **CrearSubperiodoRequest** = `{ nombre: string, fechaInicio: string, fechaTermino: string }`
-- **Respuesta:** **SubperiodoAcademicoResponse** = `{ id: number, periodoAcademicoId: number, nombre: string, fechaInicio: string, fechatermino: string, estado: EstadoPeriodo }`
+- **Respuesta:** **SubperiodoAcademicoResponse** = `{ id: number, periodoAcademicoId: number, nombre: string, fechaInicio: string, fechaTermino: string, estado: EstadoPeriodo }`
 
 ### `GET /api/academico/periodos-academicos/{periodoId}/subperiodos`
 - **Roles:** cualquier usuario autenticado
-- **Respuesta:** Lista de **SubperiodoAcademicoResponse** = `{ id: number, periodoAcademicoId: number, nombre: string, fechaInicio: string, fechatermino: string, estado: EstadoPeriodo }`
+- **Respuesta:** Lista de **SubperiodoAcademicoResponse** = `{ id: number, periodoAcademicoId: number, nombre: string, fechaInicio: string, fechaTermino: string, estado: EstadoPeriodo }`
 
 ### `PATCH /api/academico/periodos-academicos/{periodoId}/subperiodos/{id}/cerrar`
 - **Roles:** DIRECTIVO
@@ -207,7 +242,7 @@ Los servicios responden `{ "timestamp", "status", "error", "mensaje" }`. El `men
 
 ### `GET /api/academico/subperiodos-academicos/{id}`
 - **Roles:** cualquier usuario autenticado
-- **Respuesta:** **SubperiodoAcademicoResponse** = `{ id: number, periodoAcademicoId: number, nombre: string, fechaInicio: string, fechatermino: string, estado: EstadoPeriodo }`
+- **Respuesta:** **SubperiodoAcademicoResponse** = `{ id: number, periodoAcademicoId: number, nombre: string, fechaInicio: string, fechaTermino: string, estado: EstadoPeriodo }`
 
 
 ## Evaluaciones y notas — `/api/notas`
@@ -216,6 +251,16 @@ Los servicios responden `{ "timestamp", "status", "error", "mensaje" }`. El `men
 - **Roles:** DOCENTE
 - **Body:** **CrearCalificacionRequest** = `{ evaluacionId: number, estudianteId: number, resultado: number }`
 - **Respuesta:** **CalificacionResponse** = `{ id: number, evaluacionId: number, estudianteId: number, resultado: number }`
+- **Errores (422):** `resultado` fuera de 1.0–7.0 ("La nota debe estar entre 1.0 y 7.0"); subperiodo no ABIERTO (usar solicitud de excepción).
+
+### `GET /api/notas/calificaciones`
+- **Roles:** DOCENTE, DIRECTIVO
+- **Query:** `evaluacionId` (obligatorio; 422 si falta)
+- **Respuesta:** Lista de **CalificacionResponse** = `{ id: number, evaluacionId: number, estudianteId: number, resultado: number }`
+
+### `GET /api/notas/calificaciones/{id}`
+- **Roles:** DOCENTE, DIRECTIVO
+- **Respuesta:** **CalificacionResponse**. 404 si no existe.
 
 ### `PATCH /api/notas/calificaciones/{id}`
 - **Roles:** DOCENTE
@@ -226,8 +271,14 @@ Los servicios responden `{ "timestamp", "status", "error", "mensaje" }`. El `men
 - **Roles:** DOCENTE, DIRECTIVO, APODERADO, ESTUDIANTE
 - **Respuesta:** Lista de **CalificacionResponse** = `{ id: number, evaluacionId: number, estudianteId: number, resultado: number }`
 
+### `GET /api/notas/evaluaciones`
+- **Roles:** DOCENTE, DIRECTIVO
+- **Query:** `asignacionDocenteId?`, `subperiodoAcademicoId?` (al menos uno; 422 si faltan ambos). Orden por fecha ascendente.
+- **Respuesta:** Lista de **EvaluacionResponse** = `{ id: number, asignacionDocenteId: number, subperiodoAcademicoId: number, nombre: string, fecha: string, ponderacion: number }`
+
 ### `POST /api/notas/evaluaciones`
 - **Roles:** DOCENTE
+- **Errores (422):** `ponderacion` fuera de 1–100; `fecha` fuera del rango del subperiodo; subperiodo CERRADO.
 - **Body:** **CrearEvaluacionRequest** = `{ asignacionDocenteId: number, subperiodoAcademicoId: number, nombre: string, fecha: string, ponderacion: number }`
 - **Respuesta:** **EvaluacionResponse** = `{ id: number, asignacionDocenteId: number, subperiodoAcademicoId: number, nombre: string, fecha: string, ponderacion: number }`
 
@@ -239,6 +290,15 @@ Los servicios responden `{ "timestamp", "status", "error", "mensaje" }`. El `men
 - **Roles:** DOCENTE
 - **Body:** **CrearSolicitudRequest** = `{ calificacionId: number, solicitantePersonaRolId: number, motivo: string, nuevoResultado: number }`
 - **Respuesta:** **SolicitudResponse** = `{ id: number, calificacionId: number, solicitantePersonaRolId: number, aprobadorPersonaRolId: number, motivo: string, estado: string, nuevoResultado: number }`
+
+### `GET /api/notas/solicitudes-exception-calificacion`
+- **Roles:** DOCENTE, DIRECTIVO
+- **Query:** `estado?` (EstadoSolicitud), `calificacionId?`. Más reciente primero; sin filtros devuelve todas.
+- **Respuesta:** Lista de **SolicitudResponse** = `{ id: number, calificacionId: number, solicitantePersonaRolId: number, aprobadorPersonaRolId: number, motivo: string, estado: string, nuevoResultado: number }`
+
+### `GET /api/notas/solicitudes-exception-calificacion/{id}`
+- **Roles:** DOCENTE, DIRECTIVO
+- **Respuesta:** **SolicitudResponse**. 404 si no existe.
 
 ### `PATCH /api/notas/solicitudes-exception-calificacion/{id}/aprobar`
 - **Roles:** DIRECTIVO
@@ -264,8 +324,9 @@ Los servicios responden `{ "timestamp", "status", "error", "mensaje" }`. El `men
 
 ### `PATCH /api/anotaciones/anotaciones/{id}`
 - **Roles:** DOCENTE, INSPECTOR
-- **Body:** **ModificarAnotacionRequest** = `{ descripcion: string }`
+- **Body:** **ModificarAnotacionRequest** = `{ modificadorPersonaRolId: number, descripcion: string }`
 - **Respuesta:** — (sin cuerpo, 204)
+- **Errores (422):** anotación ANULADA; descripción vacía; el actor no es DOCENTE o INSPECTOR activo. Registra auditoría `MODIFICAR`.
 
 ### `PATCH /api/anotaciones/anotaciones/{id}/anular`
 - **Roles:** DOCENTE, INSPECTOR
@@ -411,11 +472,13 @@ Los servicios responden `{ "timestamp", "status", "error", "mensaje" }`. El `men
 
 ## Particularidades y deuda técnica del backend (importante para el frontend)
 
-1. **`SubperiodoAcademicoResponse.fechatermino`** viene con la `t` en minúscula (error de nombre en el backend). El frontend debe leerlo así hasta que se corrija.
+1. ~~`SubperiodoAcademicoResponse.fechatermino`~~ **Corregido:** ahora es `fechaTermino`.
 2. **La ruta de solicitudes de nota** se llama `/solicitudes-exception-calificacion` (con "exception", no "excepcion").
 3. **`rechazar` en notas** recibe el mismo body que aprobar y no pide motivo (mensajería sí lo pide).
 4. **El actor viaja en el body** (`personaRolId` del que actúa). Por ahora el backend no comprueba que coincida con el del token: la interfaz debe enviar siempre el del usuario autenticado.
 5. **Conversaciones:** `ConversacionResponse` solo trae `id` y `fechaInicio`; aún no incluye los participantes.
 6. **WebSocket (chat en vivo):** STOMP sobre SockJS en `/ws-mensajeria`, suscripción a `/topic/conversaciones/{id}`. **El gateway todavía no enruta ni autentica este canal**: pendiente para la pantalla de mensajería.
 7. **CORS:** el gateway aún no permite el origen del frontend (`localhost:5173` o `localhost:4200`): pendiente para el primer login desde el navegador.
-8. **No existen todavía** endpoints para: listar cursos, estudiantes o evaluaciones (solo por id o por relación), `POST /auth/refresh`, ni consultas filtradas por persona en el calendario. Si una pantalla los necesita, hay que agregarlos al backend primero.
+8. **No existen todavía** endpoints para: listar estudiantes, `POST /auth/refresh`, ni consultas filtradas por persona en el calendario. Si una pantalla los necesita, hay que agregarlos al backend primero.
+9. **Headers de identidad:** el gateway agrega `X-Persona-Id` y `X-Persona-Roles` desde el JWT (el frontend no los envía; se descartan si los manda). Hoy los usan `GET /personas/{id}` y la auditoría de matrículas; el resto de los actores sigue viajando en el body.
+10. **Sin comprobación de propiedad:** APODERADO y ESTUDIANTE pueden pedir notas y anotaciones de cualquier `estudianteId`, y no pueden leer matrículas (ni, por tanto, el curso de su pupilo).

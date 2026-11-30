@@ -2,8 +2,28 @@
 
 Cosas que el frontend necesita y que el backend aún no ofrece. Se actualiza al escribir las specs.
 
-- [ ] CORS en el gateway para el origen del frontend (`http://localhost:4200`).
+## Abiertos
+
+- [ ] CORS en el gateway para el origen del frontend (solo si se deja de usar el proxy de desarrollo).
 - [ ] Ruta y autenticación del WebSocket de mensajería (`/ws-mensajeria`) a través del gateway.
-- [ ] Renombrar `fechatermino` a `fechaTermino` en `SubperiodoAcademicoResponse`.
-- [ ] Endpoints de listado que no existen: cursos, estudiantes, evaluaciones, subperiodos por periodo vigente.
 - [ ] Participantes en `ConversacionResponse`.
+- [ ] Listado de comunicados y de solicitudes de acceso a conversación.
+- [ ] Notificaciones: entidad de origen y rol destinatario.
+- [ ] Calendario: filtro por persona.
+- [ ] **Apoderado/Estudiante:** poder leer su matrícula/curso (p. ej. `GET /matriculas/mis-matriculas` o abrir `matriculas?estudianteId=` con comprobación de propiedad).
+- [ ] Comprobación de propiedad en notas y anotaciones por `estudianteId` para APODERADO/ESTUDIANTE.
+- [ ] Tomar el actor (`personaRolId`) desde el token en vez del body (ya existen los headers `X-Persona-*`); empezar por `modificadorPersonaRolId` de anotaciones.
+- [ ] Verificar que ningún cliente Feign interno dependa de RUT/correo/teléfono de `GET /personas/{id}` (ahora devuelve versión pública sin headers).
+- [ ] Auditoría de matrículas: el actor de rol queda `null` si quien actúa es DIRECTIVO.
+- [ ] Opcional: validar que las ponderaciones de un subperiodo sumen 100.
+- [ ] Límites contra fuerza bruta en el login y CORS de producción.
+
+## Resueltos (lote 1)
+
+- [x] `fechatermino` → `fechaTermino`.
+- [x] Listados: períodos, cursos, niveles, asignaturas, matrículas, asignaciones por curso, evaluaciones, calificaciones, solicitudes.
+- [x] Resolver `apoderadoId`/`estudianteId` desde `personaRolId`.
+- [x] Validación de nota 1.0–7.0, ponderación 1–100 y fecha dentro del subperiodo.
+- [x] Filtro `hasta` de anotaciones; `modificar` exige vigente y actor válido.
+- [x] 409 al asignar un rol ya activo.
+- [x] `GET /personas/{id}` oculta datos personales a quien no corresponde.
