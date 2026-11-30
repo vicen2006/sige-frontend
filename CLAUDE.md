@@ -10,6 +10,7 @@ Frontend de **SIGE Escolar**, un sistema de gestión escolar (proyecto de portaf
 5. Cada pantalla maneja explícitamente los estados **cargando, vacío, error y sin permiso**.
 6. Accesibilidad: foco visible, navegación por teclado, etiquetas en formularios, contraste suficiente.
 7. **Marca:** usa solo los tokens de color, las fuentes y los iconos del kit en `public/`. No agregues colores ni librerías de iconos nuevas. El rojo de marca nunca es texto; los errores y las notas bajo 4,0 usan el rojo de alerta. Los avatares son iniciales con color por `personaId`, sin fotos.
+8. **Skill de diseño (Impeccable):** úsala para construir y revisar interfaces (`craft`, `critique`, `audit`, `polish`) en modo *Operate* (aplicación interna, no landing). **Pero `docs/diseno-brief.md` y el kit de marca (`docs/marca/`, tokens `sige-*`, Fraunces y Atkinson Hyperlegible Next) mandan siempre sobre cualquier criterio estético de la skill.** Si la skill propone otra tipografía, otra paleta o más decoración, se ignora. No crees `PRODUCT.md` ni `DESIGN.md`: la fuente de verdad es el brief. No cambies el alcance de una spec por sugerencia de la skill.
 
 ## Stack
 - **Angular** (última versión estable), componentes standalone, **signals**, control flow nuevo (`@if`, `@for`), `inject()`, guards e interceptores **funcionales**, formularios reactivos tipados.
@@ -17,7 +18,7 @@ Frontend de **SIGE Escolar**, un sistema de gestión escolar (proyecto de portaf
 - TypeScript estricto. Sin `any`: tipa las respuestas con interfaces que reflejen `docs/api-contrato.md`.
 
 ## Conexión con el backend
-- Base URL en desarrollo: `http://localhost:8080/api` (gateway). Configúrala en un único lugar (environment).
+- Base URL: `/api`, configurada en un único lugar (`core/config/entorno.ts`). En desarrollo, `ng serve` la reenvía al gateway (`http://localhost:8080`) con `proxy.conf.json`, así que no hace falta CORS.
 - Login: `POST /api/identidad/auth/login`. Guarda el token; un interceptor agrega `Authorization: Bearer <token>`. Un 401 cierra la sesión y lleva a login.
 - El login devuelve solo nombres de rol. El **`personaRolId` se lee decodificando el payload del JWT** (claim `roles: [{personaRolId, rol}]`). Si la persona tiene varios roles, hay un selector de rol activo y todas las acciones usan ese `personaRolId`.
 - El actor (`personaRolId`) viaja en el body de muchas peticiones: siempre el del rol activo.
@@ -37,7 +38,7 @@ docs/          api-contrato.md, diseno-brief.md, marca/, pendientes-backend.md
 1. Spec aprobada en `specs/NN-nombre.md` (se crea con `/spec`).
 2. `/spec-impl NN-nombre` crea la rama `spec-NN-nombre` e implementa paso a paso, pausando para revisar cada cambio.
 3. Implementa solo lo de la spec.
-4. Revisa diseño y accesibilidad (`/critique`, `/audit` si Impeccable está instalado).
+4. Revisa diseño y accesibilidad (`/impeccable critique` y `/impeccable audit`; revisa el comando exacto en el `SKILL.md` instalado).
 5. Compila (`ng build`) sin errores ni warnings nuevos, y prueba el flujo contra el backend real.
 6. Un commit por pantalla o cambio lógico, con mensaje corto en español.
 

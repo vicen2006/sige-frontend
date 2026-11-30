@@ -1,6 +1,6 @@
 # SPEC 01 — Servicio de sesión
 
-> **Estado:** Borrador
+> **Estado:** Implementado
 > **Depende de:** ninguna (el proyecto base ya está creado)
 > **Fecha:** 2026-11-16
 > **Objetivo:** Un servicio central que inicia y cierra la sesión, guarda el token en `localStorage` y expone el rol activo, para que el resto de la aplicación consulte quién es el usuario y con qué rol actúa.
@@ -86,21 +86,21 @@ Reglas del servicio:
 
 ## Criterios de aceptación
 
-- [ ] `ng build` termina sin errores ni advertencias nuevas.
-- [ ] `npm test` ejecuta las pruebas de `jwt`, `almacen-sesion` y `auth.service` y todas pasan.
-- [ ] Con un login válido de un solo rol, `rolActivo()` es ese rol sin ninguna acción adicional.
-- [ ] Con un login válido de dos o más roles, `rolActivo()` es `null` hasta llamar a `elegirRol`.
-- [ ] `elegirRol` con un `personaRolId` que no está en el token no cambia el rol activo.
-- [ ] `personaRolActivo()` devuelve el `personaRolId` numérico del rol activo, y `null` si no hay rol activo.
-- [ ] Recargar la aplicación con un token vigente restaura la sesión y el rol activo.
-- [ ] Un token vencido en el almacenamiento no se restaura y se borra.
-- [ ] Un token con payload corrupto no se restaura y no genera un error visible.
-- [ ] Un login correcto de una persona sin roles falla con `ErrorSesion('sin-roles')` y no deja sesión.
-- [ ] Un `usuario` con tilde o eñe se lee correctamente desde el token.
-- [ ] `cerrarSesion()` borra las dos claves de `localStorage` y deja `estaAutenticado()` en `false`.
-- [ ] Si `localStorage` lanza error, la aplicación arranca y el login funciona en memoria.
-- [ ] Al vencer el token con la aplicación abierta, la sesión se cierra sola y `motivoCierre()` queda en `'vencida'`.
-- [ ] `cerrarSesion('rechazada')` deja `motivoCierre()` en `'rechazada'`; `cerrarSesion()` sin motivo lo deja en `null`; una segunda llamada no lo pisa; iniciar sesión lo limpia.
+- [X] `ng build` termina sin errores ni advertencias nuevas.
+- [X] `npm test` ejecuta las pruebas de `jwt`, `almacen-sesion` y `auth.service` y todas pasan.
+- [X] Con un login válido de un solo rol, `rolActivo()` es ese rol sin ninguna acción adicional.
+- [X] Con un login válido de dos o más roles, `rolActivo()` es `null` hasta llamar a `elegirRol`.
+- [X] `elegirRol` con un `personaRolId` que no está en el token no cambia el rol activo.
+- [X] `personaRolActivo()` devuelve el `personaRolId` numérico del rol activo, y `null` si no hay rol activo.
+- [X] Recargar la aplicación con un token vigente restaura la sesión y el rol activo.
+- [X] Un token vencido en el almacenamiento no se restaura y se borra.
+- [X] Un token con payload corrupto no se restaura y no genera un error visible.
+- [X] Un login correcto de una persona sin roles falla con `ErrorSesion('sin-roles')` y no deja sesión.
+- [X] Un `usuario` con tilde o eñe se lee correctamente desde el token.
+- [X] `cerrarSesion()` borra las dos claves de `localStorage` y deja `estaAutenticado()` en `false`.
+- [X] Si `localStorage` lanza error, la aplicación arranca y el login funciona en memoria.
+- [X] Al vencer el token con la aplicación abierta, la sesión se cierra sola y `motivoCierre()` queda en `'vencida'`.
+- [X] `cerrarSesion('rechazada')` deja `motivoCierre()` en `'rechazada'`; `cerrarSesion()` sin motivo lo deja en `null`; una segunda llamada no lo pisa; iniciar sesión lo limpia.
 
 ## Decisiones
 
