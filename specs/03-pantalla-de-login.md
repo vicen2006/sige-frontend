@@ -1,6 +1,6 @@
 # SPEC 03 — Pantalla de login
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 01, SPEC 02
 > **Fecha:** 2026-11-16
 > **Objetivo:** Una pantalla pública donde la persona ingresa su usuario y contraseña y, según sus roles, entra a su inicio o pasa a elegir con cuál rol trabajar.
