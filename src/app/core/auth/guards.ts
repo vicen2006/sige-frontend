@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { Rol } from './auth.models';
 import { AuthService } from './auth.service';
-import { rutaRetornoSegura } from './rutas';
+import { INICIO_POR_ROL, rutaRetornoSegura } from './rutas';
 
 /** Sin sesión va a `/login`; con sesión pero sin rol activo, a `/elegir-rol`. Ambos con `retorno`. */
 export const sesionGuard: CanActivateFn = (_route, state) => {
@@ -25,3 +25,14 @@ export function rolGuard(...roles: Rol[]): CanActivateFn {
     return inject(Router).createUrlTree(['/sin-permiso']);
   };
 }
+
+/** Para pantallas públicas (`/login`): con rol activo va a su inicio; con sesión sin rol activo, a `/elegir-rol`. */
+export const invitadoGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+
+  const rol = auth.rolActivo();
+  if (rol !== null) return router.createUrlTree([INICIO_POR_ROL[rol.rol]]);
+  if (auth.estaAutenticado()) return router.createUrlTree(['/elegir-rol']);
+  return true;
+};

@@ -42,3 +42,8 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Herramientas de IA (Playwright MCP, Impeccable, Codex)
+/.playwright-mcp/
+/.impeccable/
+/.codex/

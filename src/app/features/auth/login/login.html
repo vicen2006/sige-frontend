@@ -1,0 +1,92 @@
+<main class="grid min-h-dvh content-center justify-items-center gap-6 px-4 py-8">
+  <img src="marca/sige-lockup.svg" alt="SIGE Escolar" width="296" height="64" class="h-12 w-auto" />
+
+  <div class="w-full max-w-[25rem] rounded-lg border border-sige-tinta/20 bg-sige-blanco p-6 sm:p-8">
+    <h1 class="mb-6 border-b border-sige-tinta/15 pb-4 font-titulo text-2xl font-semibold text-sige-tapa">
+      Ingresar
+    </h1>
+
+    @if (aviso) {
+      <p role="status" class="aviso mb-4 flex items-start gap-2 rounded-sm border border-sige-tinta/20 bg-sige-tinta/5 p-3 text-sige-tapa">
+        <span class="icono icono-info mt-0.5 shrink-0 text-sige-tinta" aria-hidden="true"></span>
+        {{ aviso }}
+      </p>
+    }
+
+    <div role="alert">
+      @if (error(); as e) {
+        <p class="error mb-4 flex items-start gap-2 rounded-sm border border-sige-rojo-alerta p-3 text-sige-rojo-alerta">
+          <span class="icono icono-alerta mt-0.5 shrink-0" aria-hidden="true"></span>
+          {{ mensajeError(e) }}
+        </p>
+      }
+    </div>
+
+    <form [formGroup]="formulario" (ngSubmit)="enviar()" novalidate class="grid gap-5" [attr.aria-busy]="enviando()">
+      <div class="campo grid gap-1.5">
+        <label for="usuario" class="font-medium text-sige-tapa">Usuario</label>
+        <input
+          #usuario
+          id="usuario"
+          type="text"
+          formControlName="usuario"
+          autocomplete="username"
+          autocapitalize="none"
+          spellcheck="false"
+          [readonly]="enviando()"
+          class="h-12 w-full rounded-sm border border-sige-tapa/60 bg-sige-blanco px-3 text-sige-tapa"
+          [attr.aria-invalid]="intentado() && formulario.controls.usuario.invalid ? 'true' : null"
+          [attr.aria-describedby]="intentado() && formulario.controls.usuario.invalid ? 'usuario-error' : null"
+        />
+        @if (intentado() && formulario.controls.usuario.invalid) {
+          <p id="usuario-error" class="error-campo flex items-start gap-2 text-sige-rojo-alerta">
+            <span class="icono icono-alerta mt-0.5 shrink-0" aria-hidden="true"></span>
+            Escribe tu usuario
+          </p>
+        }
+      </div>
+
+      <div class="campo grid gap-1.5">
+        <label for="password" class="font-medium text-sige-tapa">Contraseña</label>
+        <div class="campo-password relative">
+          <input
+            #password
+            id="password"
+            [type]="verPassword() ? 'text' : 'password'"
+            formControlName="password"
+            autocomplete="current-password"
+            [readonly]="enviando()"
+            class="h-12 w-full rounded-sm border border-sige-tapa/60 bg-sige-blanco py-0 pl-3 pr-12 text-sige-tapa"
+            [attr.aria-invalid]="intentado() && formulario.controls.password.invalid ? 'true' : null"
+            [attr.aria-describedby]="intentado() && formulario.controls.password.invalid ? 'password-error' : null"
+          />
+          <button
+            type="button"
+            aria-label="Mostrar contraseña"
+            [attr.aria-pressed]="verPassword()"
+            (click)="alternarPassword()"
+            class="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-sm text-sige-tinta hover:bg-sige-tinta/10"
+          >
+            <span class="icono" [class]="verPassword() ? 'icono icono-ocultar' : 'icono icono-ver'" aria-hidden="true"></span>
+          </button>
+        </div>
+        @if (intentado() && formulario.controls.password.invalid) {
+          <p id="password-error" class="error-campo flex items-start gap-2 text-sige-rojo-alerta">
+            <span class="icono icono-alerta mt-0.5 shrink-0" aria-hidden="true"></span>
+            Escribe tu contraseña
+          </p>
+        }
+      </div>
+
+      <button
+        type="submit"
+        [disabled]="enviando()"
+        class="boton-ingresar mt-1 h-12 w-full rounded-sm bg-sige-tinta px-4 font-medium text-sige-blanco hover:bg-sige-tapa disabled:cursor-progress disabled:opacity-85"
+      >
+        {{ enviando() ? 'Ingresando…' : 'Ingresar' }}
+      </button>
+    </form>
+  </div>
+
+  <p class="text-sm text-sige-tapa">Colegio Santa Marta · demo</p>
+</main>
