@@ -1,6 +1,6 @@
 # SPEC 02 — Interceptor y guards
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 01
 > **Fecha:** 2026-12-02
 > **Objetivo:** Que cada petición al backend lleve el token de la sesión, que un 401 o el cierre de la sesión devuelvan a la persona a `/login`, y que las rutas queden protegidas según la sesión y el rol activo.
@@ -87,18 +87,18 @@ Reglas:
 
 ## Criterios de aceptación
 
-- [ ] `ng build` sin errores ni advertencias nuevas y `npm test` pasa todas las pruebas.
-- [ ] Toda petición a `/api/...` con sesión lleva `Authorization: Bearer <token>`; la petición de login y las peticiones fuera de `/api/` no lo llevan.
-- [ ] Un 401 de una petición con sesión cierra la sesión con motivo `rechazada` y lleva a `/login` con `retorno` hacia la página en que estaba.
-- [ ] Un 401 del login no cierra nada y el error llega a quien hizo la petición.
-- [ ] Un 403, un 404, un 500 y un error de red no cierran la sesión.
-- [ ] Al vencer el token con la aplicación abierta, la persona va a `/login` con `retorno` y `motivoCierre()` es `'vencida'`.
-- [ ] Un cierre voluntario lleva a `/login` sin `retorno` y sin motivo.
-- [ ] `sesionGuard` sin sesión lleva a `/login` con `retorno`; con sesión y sin rol activo lleva a `/elegir-rol` con `retorno`.
-- [ ] `rolGuard` redirige a `/sin-permiso` cuando el rol activo no está permitido.
-- [ ] `rutaRetornoSegura` rechaza direcciones externas, `//`, `javascript:` y `/login`, y acepta rutas internas.
-- [ ] Varios 401 a la vez no producen varias navegaciones ni errores.
-- [ ] Probado contra el backend real con un token alterado: la persona termina en `/login` y la aplicación no queda en un estado intermedio.
+- [X] `ng build` sin errores ni advertencias nuevas y `npm test` pasa todas las pruebas.
+- [X] Toda petición a `/api/...` con sesión lleva `Authorization: Bearer <token>`; la petición de login y las peticiones fuera de `/api/` no lo llevan.
+- [X] Un 401 de una petición con sesión cierra la sesión con motivo `rechazada` y lleva a `/login` con `retorno` hacia la página en que estaba.
+- [X] Un 401 del login no cierra nada y el error llega a quien hizo la petición.
+- [X] Un 403, un 404, un 500 y un error de red no cierran la sesión.
+- [X] Al vencer el token con la aplicación abierta, la persona va a `/login` con `retorno` y `motivoCierre()` es `'vencida'`.
+- [X] Un cierre voluntario lleva a `/login` sin `retorno` y sin motivo.
+- [X] `sesionGuard` sin sesión lleva a `/login` con `retorno`; con sesión y sin rol activo lleva a `/elegir-rol` con `retorno`.
+- [X] `rolGuard` redirige a `/sin-permiso` cuando el rol activo no está permitido.
+- [X] `rutaRetornoSegura` rechaza direcciones externas, `//`, `javascript:` y `/login`, y acepta rutas internas.
+- [X] Varios 401 a la vez no producen varias navegaciones ni errores.
+- [X] Probado contra el backend real con un token alterado: la persona termina en `/login` y la aplicación no queda en un estado intermedio.
 
 ## Decisiones
 
