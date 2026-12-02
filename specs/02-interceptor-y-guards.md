@@ -1,6 +1,6 @@
 # SPEC 02 — Interceptor y guards
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 01
 > **Fecha:** 2026-12-02
 > **Objetivo:** Que cada petición al backend lleve el token de la sesión, que un 401 o el cierre de la sesión devuelvan a la persona a `/login`, y que las rutas queden protegidas según la sesión y el rol activo.
