@@ -1,6 +1,6 @@
 # SPEC 03 — Pantalla de login
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 01, SPEC 02
 > **Fecha:** 2026-11-16
 > **Objetivo:** Una pantalla pública donde la persona ingresa su usuario y contraseña y, según sus roles, entra a su inicio o pasa a elegir con cuál rol trabajar.
@@ -82,7 +82,7 @@ Reglas de la pantalla:
 - [X] Probado contra el backend real: una persona con **varios roles** llega a `/elegir-rol`.
 - [X] Probado contra el backend real: una persona **sin roles activos** ve el mensaje de cuenta sin rol y no queda con sesión.
 - [X] Una contraseña incorrecta muestra el mensaje de credenciales, conserva el usuario y vacía la contraseña.
-- [ ] Con el backend apagado se muestra el mensaje de "No pudimos conectarnos".
+- [X] Con el backend apagado se muestra el mensaje de "No pudimos conectarnos".
 - [X] Enviar el formulario vacío muestra "Escribe tu usuario" y "Escribe tu contraseña".
 - [x] Mientras se envía, el botón está deshabilitado y no se puede enviar de nuevo.
 - [x] Enter envía el formulario desde cualquiera de los dos campos.
