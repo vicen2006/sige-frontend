@@ -73,7 +73,7 @@ Reglas de la pantalla:
 3. Crear el componente `features/auth/login/` (`login.ts`, `login.html`, `login.css`) con el formulario reactivo, la validación al enviar, el estado `enviando` y el cambio de visibilidad de la contraseña, sin estilo final (solo estructura y los tokens existentes). Pruebas de componente: enviar vacío muestra los dos errores y no llama al servicio; un envío válido llama a `iniciarSesion` con el usuario recortado; durante el envío el botón está deshabilitado; con error de credenciales se conserva el usuario y se vacía la contraseña; `?motivo=vencida` muestra su aviso y un motivo desconocido no muestra nada.
 4. Agregar la navegación tras ingresar en `login.ts`: un rol → `retorno` seguro o inicio del rol; varios → `/elegir-rol` conservando `retorno`. Pruebas con `RouterTestingHarness`: un rol sin `retorno`, un rol con `retorno` válido, un rol con `retorno` externo (se ignora), varios roles con y sin `retorno`.
 5. Registrar las rutas en `app.routes.ts`: `''` redirige a `/login`; `login` con `invitadoGuard`, `loadComponent` y título de página. Verificación: `/` lleva a `/login`; con sesión y rol activo, `/login` lleva al inicio del rol.
-6. Aplicar el diseño del brief a `login.html` y `login.css`: lockup, tipografías Fraunces y Atkinson, tarjeta blanca con borde de 1 px y radio de 8 px, botón primario en azul tinta, foco visible, ancho máximo de 400 px, una columna en móvil y la marca "Colegio Santa Marta · demo" al pie. Verificación: captura a 375 px y a escritorio, y recorrido completo con teclado.
+6. Aplicar el diseño del brief a `login.html` y `login.css`: lockup, tipografías Fraunces y Atkinson, tarjeta blanca con borde de 1 px y radio de 8 px, botón primario en azul tinta, foco visible, ancho máximo de 400 px, una columna en móvil y la marca "Colegio Santa Marta · demo" al pie. Verificación: captura a 375 px y a escritorio, y recorrido completo con teclado. Diseñar con la skill `/impeccable` en modo Operate (aplicación interna, no landing) para evitar el aspecto genérico, y revisar con `/impeccable critique` y `/impeccable audit`. Si la skill propone otra tipografía, otra paleta o más decoración, se ignora: mandan `docs/diseno-brief.md` y el kit de marca. No crear `PRODUCT.md` ni `DESIGN.md`.
 
 ## Criterios de aceptación
 
@@ -92,6 +92,7 @@ Reglas de la pantalla:
 - [ ] Con sesión y rol activo, abrir `/login` lleva al inicio del rol.
 - [ ] El navegador ofrece guardar y autocompletar las credenciales (`autocomplete="username"` y `"current-password"`).
 - [ ] A 375 px de ancho no hay desplazamiento horizontal y los controles miden al menos 44 px de alto.
+- [ ] `/impeccable critique` y `/impeccable audit` ejecutados, y sus hallazgos que no contradicen el brief, corregidos.
 
 ## Decisiones
 
@@ -104,6 +105,7 @@ Reglas de la pantalla:
 - **Sí:** los avisos por sesión terminada son informativos (icono `info`); el rojo queda solo para errores.
 - **No:** "recordarme" ni recuperar contraseña. La sesión ya persiste y el backend no tiene recuperación.
 - **Sí:** el nombre "Colegio Santa Marta" con la marca "demo" visible, para dejar claro que es un cliente ficticio.
+- **Sí:** Impeccable en modo Operate para que el login no quede genérico, siempre subordinado al brief y al kit de marca (regla 8 del `CLAUDE.md`).
 - **Sí:** el diseño visual va en el último paso, con la lógica ya probada. Así el aspecto se revisa sobre algo que funciona.
 
 ## Riesgos
