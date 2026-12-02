@@ -77,22 +77,22 @@ Reglas de la pantalla:
 
 ## Criterios de aceptación
 
-- [ ] `ng build` sin errores ni advertencias nuevas y `npm test` pasa todas las pruebas.
-- [ ] Probado contra el backend real: una persona con **un rol** ingresa y llega al inicio de ese rol.
-- [ ] Probado contra el backend real: una persona con **varios roles** llega a `/elegir-rol`.
-- [ ] Probado contra el backend real: una persona **sin roles activos** ve el mensaje de cuenta sin rol y no queda con sesión.
-- [ ] Una contraseña incorrecta muestra el mensaje de credenciales, conserva el usuario y vacía la contraseña.
+- [X] `ng build` sin errores ni advertencias nuevas y `npm test` pasa todas las pruebas.
+- [X] Probado contra el backend real: una persona con **un rol** ingresa y llega al inicio de ese rol.
+- [X] Probado contra el backend real: una persona con **varios roles** llega a `/elegir-rol`.
+- [X] Probado contra el backend real: una persona **sin roles activos** ve el mensaje de cuenta sin rol y no queda con sesión.
+- [X] Una contraseña incorrecta muestra el mensaje de credenciales, conserva el usuario y vacía la contraseña.
 - [ ] Con el backend apagado se muestra el mensaje de "No pudimos conectarnos".
-- [ ] Enviar el formulario vacío muestra "Escribe tu usuario" y "Escribe tu contraseña".
-- [ ] Mientras se envía, el botón está deshabilitado y no se puede enviar de nuevo.
-- [ ] Enter envía el formulario desde cualquiera de los dos campos.
-- [ ] El botón de mostrar contraseña la revela y la oculta, y anuncia su estado (`aria-pressed`).
-- [ ] `/login?motivo=vencida` y `?motivo=rechazada` muestran su aviso; otro valor no muestra nada.
-- [ ] `/login?retorno=https://sitio.com` no lleva a ningún sitio externo tras ingresar.
-- [ ] Con sesión y rol activo, abrir `/login` lleva al inicio del rol.
-- [ ] El navegador ofrece guardar y autocompletar las credenciales (`autocomplete="username"` y `"current-password"`).
-- [ ] A 375 px de ancho no hay desplazamiento horizontal y los controles miden al menos 44 px de alto.
-- [ ] `/impeccable critique` y `/impeccable audit` ejecutados, y sus hallazgos que no contradicen el brief, corregidos.
+- [X] Enviar el formulario vacío muestra "Escribe tu usuario" y "Escribe tu contraseña".
+- [x] Mientras se envía, el botón está deshabilitado y no se puede enviar de nuevo.
+- [x] Enter envía el formulario desde cualquiera de los dos campos.
+- [X] El botón de mostrar contraseña la revela y la oculta, y anuncia su estado (`aria-pressed`).
+- [x] `/login?motivo=vencida` y `?motivo=rechazada` muestran su aviso; otro valor no muestra nada.
+- [x] `/login?retorno=https://sitio.com` no lleva a ningún sitio externo tras ingresar.
+- [X] Con sesión y rol activo, abrir `/login` lleva al inicio del rol.
+- [X] El navegador ofrece guardar y autocompletar las credenciales (`autocomplete="username"` y `"current-password"`).
+- [X] A 375 px de ancho no hay desplazamiento horizontal y los controles miden al menos 44 px de alto.
+- [x] `/impeccable critique` y `/impeccable audit` ejecutados, y sus hallazgos que no contradicen el brief, corregidos.
 
 ## Decisiones
 
