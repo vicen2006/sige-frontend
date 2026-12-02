@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MotivoCierre } from '../../../core/auth/auth.models';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ErrorLogin, MENSAJES_ERROR_LOGIN, traducirErrorLogin } from '../../../core/auth/errores-login';
+import { INICIO_POR_ROL, rutaRetornoSegura } from '../../../core/auth/rutas';
 
 const AVISOS_MOTIVO: Record<MotivoCierre, string> = {
   vencida: 'Tu sesión terminó por tiempo. Vuelve a ingresar.',
@@ -24,6 +25,7 @@ function noVacio(control: AbstractControl<string>): ValidationErrors | null {
 export class Login {
   private readonly auth = inject(AuthService);
   private readonly ruta = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   private readonly campoPassword = viewChild.required<ElementRef<HTMLInputElement>>('password');
 
@@ -53,7 +55,10 @@ export class Login {
     this.error.set(null);
     this.enviando.set(true);
     this.auth.iniciarSesion(usuario.trim(), password).subscribe({
-      next: () => this.enviando.set(false),
+      next: () => {
+        this.enviando.set(false);
+        this.irDespuesDeIngresar();
+      },
       error: (e: unknown) => {
         this.enviando.set(false);
         this.error.set(traducirErrorLogin(e));
@@ -62,6 +67,17 @@ export class Login {
         this.campoPassword().nativeElement.focus();
       },
     });
+  }
+
+  /** Un rol entra a `retorno` (si es seguro) o a su inicio; varios roles eligen primero con cuál trabajar. */
+  private irDespuesDeIngresar(): void {
+    const retorno = rutaRetornoSegura(this.ruta.snapshot.queryParamMap.get('retorno'));
+    const rol = this.auth.rolActivo();
+    if (rol === null) {
+      void this.router.navigate(['/elegir-rol'], { queryParams: retorno ? { retorno } : undefined });
+      return;
+    }
+    void this.router.navigateByUrl(retorno ?? INICIO_POR_ROL[rol.rol]);
   }
 
   private leerAviso(): string | null {

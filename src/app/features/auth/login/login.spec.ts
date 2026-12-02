@@ -1,13 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Login } from './login';
 
 function crear(motivo?: string, iniciarSesion: (u: string, p: string) => Observable<void> = () => of(undefined)) {
-  const servicio = { iniciarSesion: vi.fn(iniciarSesion) };
+  const servicio = { iniciarSesion: vi.fn(iniciarSesion), rolActivo: () => ({ personaRolId: 7, rol: 'DOCENTE' }) };
   TestBed.configureTestingModule({
     providers: [
       { provide: AuthService, useValue: servicio },
@@ -17,6 +17,7 @@ function crear(motivo?: string, iniciarSesion: (u: string, p: string) => Observa
       },
     ],
   });
+  vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
   const fixture: ComponentFixture<Login> = TestBed.createComponent(Login);
   fixture.detectChanges();
   return { fixture, servicio, el: fixture.nativeElement as HTMLElement };
