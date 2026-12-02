@@ -27,6 +27,7 @@ export class Login {
   private readonly ruta = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
+  private readonly campoUsuario = viewChild.required<ElementRef<HTMLInputElement>>('usuario');
   private readonly campoPassword = viewChild.required<ElementRef<HTMLInputElement>>('password');
 
   protected readonly formulario = new FormGroup({
@@ -49,7 +50,11 @@ export class Login {
   protected enviar(): void {
     if (this.enviando()) return;
     this.intentado.set(true);
-    if (this.formulario.invalid) return;
+    if (this.formulario.invalid) {
+      const { usuario } = this.formulario.controls;
+      (usuario.invalid ? this.campoUsuario() : this.campoPassword()).nativeElement.focus();
+      return;
+    }
 
     const { usuario, password } = this.formulario.getRawValue();
     this.error.set(null);

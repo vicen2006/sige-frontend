@@ -43,6 +43,17 @@ describe('Login', () => {
     expect(servicio.iniciarSesion).not.toHaveBeenCalled();
   });
 
+  it('enviar vacío enfoca el primer campo inválido', () => {
+    const { fixture, el } = crear();
+    document.body.appendChild(el);
+    enviar(fixture);
+    expect(document.activeElement).toBe(el.querySelector('#usuario'));
+    escribir(el, 'usuario', 'ana');
+    enviar(fixture);
+    expect(document.activeElement).toBe(el.querySelector('#password'));
+    el.remove();
+  });
+
   it('un usuario de solo espacios cuenta como vacío', () => {
     const { fixture, servicio, el } = crear();
     escribir(el, 'usuario', '   ');

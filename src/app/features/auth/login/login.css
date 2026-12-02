@@ -1,1 +1,52 @@
-/* Estilo final en el Paso 6. */
+:host {
+  display: block;
+}
+
+:host ::selection {
+  background: var(--color-sige-tinta);
+  color: var(--color-sige-blanco);
+}
+
+input,
+button {
+  font: inherit;
+}
+
+input:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--color-sige-tinta);
+  outline-offset: 2px;
+}
+
+input[aria-invalid='true'] {
+  border-color: var(--color-sige-rojo-alerta);
+}
+
+input[readonly] {
+  cursor: progress;
+}
+
+/* Iconos del kit (public/iconos-ui) teñidos con el color del texto. */
+.icono {
+  display: inline-block;
+  width: 1.25rem;
+  height: 1.25rem;
+  background: currentColor;
+  mask: var(--icono) center / contain no-repeat;
+}
+
+.icono-info {
+  --icono: url('/iconos-ui/info.svg');
+}
+
+.icono-alerta {
+  --icono: url('/iconos-ui/circle-alert.svg');
+}
+
+.icono-ver {
+  --icono: url('/iconos-ui/eye.svg');
+}
+
+.icono-ocultar {
+  --icono: url('/iconos-ui/eye-off.svg');
+}
