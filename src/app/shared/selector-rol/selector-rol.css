@@ -1,0 +1,16 @@
+:host {
+  display: block;
+}
+
+button {
+  font: inherit;
+}
+
+/* Iconos del kit (public/iconos-ui) teñidos con el color del texto. */
+.icono {
+  display: inline-block;
+  width: 1.5rem;
+  height: 1.5rem;
+  background: currentColor;
+  mask: var(--icono) center / contain no-repeat;
+}

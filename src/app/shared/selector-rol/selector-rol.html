@@ -1,0 +1,13 @@
+<ul class="grid gap-3" role="list">
+  @for (opcion of opciones(); track opcion.personaRolId) {
+    <li>
+      <button type="button" class="opcion flex w-full items-start gap-3 text-left" (click)="elegido.emit(opcion.personaRolId)">
+        <span class="icono shrink-0" [style.--icono]="opcion.icono" aria-hidden="true"></span>
+        <span class="grid gap-1">
+          <span class="titulo">{{ opcion.titulo }}</span>
+          <span class="descripcion">{{ opcion.descripcion }}</span>
+        </span>
+      </button>
+    </li>
+  }
+</ul>
