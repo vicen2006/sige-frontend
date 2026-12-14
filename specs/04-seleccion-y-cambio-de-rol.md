@@ -1,6 +1,6 @@
 # SPEC 04 — Selección y cambio de rol
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 01, SPEC 02, SPEC 03
 > **Fecha:** 2026-11-17
 > **Objetivo:** Que una persona con más de un rol elija con cuál trabajar al ingresar y pueda cambiarlo después sin volver a iniciar sesión.
