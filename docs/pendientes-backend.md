@@ -17,6 +17,7 @@ Cosas que el frontend necesita y que el backend aún no ofrece. Se actualiza al 
 - [ ] Auditoría de matrículas: el actor de rol queda `null` si quien actúa es DIRECTIVO.
 - [ ] Opcional: validar que las ponderaciones de un subperiodo sumen 100.
 - [ ] Límites contra fuerza bruta en el login y CORS de producción.
+- [ ] Roles duplicados: restricción única en la BD para un rol `ACTIVO` por persona (hoy el 409 solo se valida en el servicio y dos asignaciones simultáneas pueden duplicarlo), y desactivar las filas duplicadas creadas antes de esa validación.
 
 ## Resueltos (lote 1)
 
