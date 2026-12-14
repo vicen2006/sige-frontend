@@ -16,12 +16,12 @@ function base64Url(texto: string): string {
   return btoa(binario).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-function crearToken(): string {
+function crearToken(roles = [{ personaRolId: 7, rol: 'DOCENTE' }]): string {
   const payload = {
     sub: '12',
     usuario: 'ana',
     exp: Math.floor(Date.now() / 1000) + 3600,
-    roles: [{ personaRolId: 7, rol: 'DOCENTE' }],
+    roles,
   };
   return `${base64Url('{"alg":"HS256"}')}.${base64Url(JSON.stringify(payload))}.firma`;
 }
@@ -52,6 +52,29 @@ describe('rutas de la aplicación', () => {
     localStorage.setItem('sige:sesion:v1', crearToken());
     TestBed.inject(AuthService).restaurar();
     await RouterTestingHarness.create('/login');
+    expect(TestBed.inject(Router).url).toBe('/docente');
+  });
+
+  it('/elegir-rol tiene el título de la pestaña', async () => {
+    localStorage.setItem('sige:sesion:v1', crearToken([
+      { personaRolId: 7, rol: 'DOCENTE' },
+      { personaRolId: 9, rol: 'APODERADO' },
+    ]));
+    TestBed.inject(AuthService).restaurar();
+    await RouterTestingHarness.create('/elegir-rol');
+    expect(TestBed.inject(Router).url).toBe('/elegir-rol');
+    expect(document.title).toBe('Elegir rol · SIGE Escolar');
+  });
+
+  it('sin sesión, /elegir-rol lleva a /login', async () => {
+    await RouterTestingHarness.create('/elegir-rol');
+    expect(TestBed.inject(Router).url).toBe('/login');
+  });
+
+  it('con rol activo, /elegir-rol lleva al inicio del rol', async () => {
+    localStorage.setItem('sige:sesion:v1', crearToken());
+    TestBed.inject(AuthService).restaurar();
+    await RouterTestingHarness.create('/elegir-rol');
     expect(TestBed.inject(Router).url).toBe('/docente');
   });
 });
