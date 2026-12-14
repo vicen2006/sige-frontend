@@ -36,3 +36,14 @@ export const invitadoGuard: CanActivateFn = () => {
   if (auth.estaAutenticado()) return router.createUrlTree(['/elegir-rol']);
   return true;
 };
+
+/** Para `/elegir-rol`: sin sesión va a `/login`; con rol activo, a su inicio; con sesión sin rol activo, deja pasar. */
+export const elegirRolGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+
+  if (!auth.estaAutenticado()) return router.createUrlTree(['/login']);
+  const rol = auth.rolActivo();
+  if (rol !== null) return router.createUrlTree([INICIO_POR_ROL[rol.rol]]);
+  return true;
+};

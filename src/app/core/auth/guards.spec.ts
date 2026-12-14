@@ -10,7 +10,7 @@ import {
   UrlTree,
 } from '@angular/router';
 import { AuthService } from './auth.service';
-import { invitadoGuard, rolGuard, sesionGuard } from './guards';
+import { elegirRolGuard, invitadoGuard, rolGuard, sesionGuard } from './guards';
 
 function base64Url(texto: string): string {
   const bytes = new TextEncoder().encode(texto);
@@ -122,6 +122,24 @@ describe('guards', () => {
       iniciar(DOS_ROLES);
       const resultado = ejecutar(invitadoGuard, '/login');
       expect(router.serializeUrl(resultado as UrlTree)).toBe('/elegir-rol');
+    });
+  });
+
+  describe('elegirRolGuard', () => {
+    it('sin sesión redirige a /login', () => {
+      const resultado = ejecutar(elegirRolGuard, '/elegir-rol');
+      expect(router.serializeUrl(resultado as UrlTree)).toBe('/login');
+    });
+
+    it('con sesión y rol activo redirige al inicio del rol', () => {
+      iniciar(UN_ROL);
+      const resultado = ejecutar(elegirRolGuard, '/elegir-rol');
+      expect(router.serializeUrl(resultado as UrlTree)).toBe('/docente');
+    });
+
+    it('con sesión sin rol activo deja pasar', () => {
+      iniciar(DOS_ROLES);
+      expect(ejecutar(elegirRolGuard, '/elegir-rol')).toBe(true);
     });
   });
 });
