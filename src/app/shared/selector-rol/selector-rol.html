@@ -1,0 +1,17 @@
+<ul class="grid gap-3" [class]="opciones().length >= 4 ? 'md:grid-cols-2' : ''" role="list">
+  @for (opcion of opciones(); track opcion.personaRolId) {
+    <li class="grid">
+      <button
+        type="button"
+        class="opcion flex min-h-11 w-full items-start gap-3 rounded-lg border border-sige-tinta/20 bg-sige-blanco p-4 text-left text-sige-tapa hover:border-sige-tinta hover:bg-sige-tinta/5"
+        (click)="elegido.emit(opcion.personaRolId)"
+      >
+        <span class="icono mt-0.5 shrink-0 text-sige-tinta" [style.--icono]="opcion.icono" aria-hidden="true"></span>
+        <span class="grid gap-1">
+          <span class="titulo text-lg font-semibold leading-snug">{{ opcion.titulo }}</span>
+          <span class="descripcion leading-snug">{{ opcion.descripcion }}</span>
+        </span>
+      </button>
+    </li>
+  }
+</ul>

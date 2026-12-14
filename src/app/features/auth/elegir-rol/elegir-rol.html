@@ -1,0 +1,21 @@
+<main class="grid min-h-dvh content-center justify-items-center gap-6 px-4 py-8">
+  <img src="marca/sige-lockup.svg" alt="SIGE Escolar" width="296" height="64" class="h-12 w-auto" />
+
+  <div class="w-full max-w-[25rem]" [class]="anchoAmplio() ? 'md:max-w-[46rem]' : ''">
+    <div class="mb-6 border-b border-sige-tinta/15 pb-4">
+      <p class="saludo mb-1 text-lg text-sige-tapa">{{ usuario() ? 'Hola, ' + usuario() : 'Hola' }}</p>
+      <h1 class="font-titulo text-2xl font-semibold text-sige-tapa">¿Con qué rol quieres entrar?</h1>
+    </div>
+
+    <app-selector-rol [roles]="roles()" (elegido)="elegir($event)" />
+
+    <button
+      type="button"
+      class="salir mt-6 inline-flex min-h-11 items-center gap-2 rounded-sm px-1 font-medium text-sige-tinta underline underline-offset-4 hover:text-sige-tapa"
+      (click)="salir()"
+    >
+      <span class="icono icono-salir shrink-0" aria-hidden="true"></span>
+      Ingresar con otra cuenta
+    </button>
+  </div>
+</main>

@@ -1,6 +1,6 @@
 # SPEC 04 — Selección y cambio de rol
 
-> **Estado:** Borrador
+> **Estado:** Implementada
 > **Depende de:** SPEC 01, SPEC 02, SPEC 03
 > **Fecha:** 2026-11-17
 > **Objetivo:** Que una persona con más de un rol elija con cuál trabajar al ingresar y pueda cambiarlo después sin volver a iniciar sesión.
@@ -20,7 +20,8 @@
 - El menú de la cabecera con el cambio de rol y el avatar (SPEC 05); aquí solo se entrega la función y el selector que usará.
 - El nombre completo y el avatar de la persona (SPEC 07); el saludo usa el `usuario` de la sesión.
 - Recordar el último rol usado entre sesiones.
-- Impedir en el backend que se asigne dos veces el mismo rol a una persona.
+- Impedir en el backend que se asigne dos veces el mismo rol a una persona (ya resuelto: responde 409).
+- Limpiar en la BD los roles duplicados que hayan quedado de antes de esa validación.
 - Cambiar los permisos reales según el rol activo: el rol activo es un concepto de la interfaz (ver Riesgos).
 
 ## Modelo de datos
@@ -68,27 +69,27 @@ Reglas:
 
 ## Criterios de aceptación
 
-- [ ] `ng build` sin errores ni advertencias nuevas y `npm test` pasa todas las pruebas.
-- [ ] Probado contra el backend real: una persona con dos roles llega a `/elegir-rol`, elige uno y entra a su inicio.
-- [ ] Una persona con un solo rol nunca ve `/elegir-rol`.
-- [ ] Con rol activo, abrir `/elegir-rol` lleva al inicio de ese rol.
-- [ ] Sin sesión, abrir `/elegir-rol` lleva a `/login`.
-- [ ] Las opciones aparecen siempre en el orden Directivo, Administrativo, Docente, Inspector, Apoderado, Estudiante.
-- [ ] Si el token trae el mismo rol dos veces, se muestra una sola opción.
-- [ ] Un clic o Enter sobre una opción elige el rol sin pedir confirmación.
-- [ ] Después de elegir, se respeta un `retorno` seguro y se ignora uno externo.
-- [ ] `cambiarRol` cambia el rol activo, va al inicio del rol nuevo y no hace nada si el rol es el mismo.
-- [ ] Recargar la página después de elegir conserva el rol activo.
-- [ ] "Ingresar con otra cuenta" cierra la sesión y lleva a `/login` sin aviso de motivo.
-- [ ] Todas las opciones se pueden recorrer y activar solo con el teclado, con foco visible.
-- [ ] A 375 px de ancho no hay desplazamiento horizontal y cada opción mide al menos 44 px de alto.
+- [X] `ng build` sin errores ni advertencias nuevas y `npm test` pasa todas las pruebas.
+- [x] Probado contra el backend real: una persona con dos roles llega a `/elegir-rol`, elige uno y entra a su inicio.
+- [X] Una persona con un solo rol nunca ve `/elegir-rol`.
+- [X] Con rol activo, abrir `/elegir-rol` lleva al inicio de ese rol.
+- [X] Sin sesión, abrir `/elegir-rol` lleva a `/login`.
+- [X] Las opciones aparecen siempre en el orden Directivo, Administrativo, Docente, Inspector, Apoderado, Estudiante.
+- [X] Si el token trae el mismo rol dos veces, se muestra una sola opción.
+- [X] Un clic o Enter sobre una opción elige el rol sin pedir confirmación.
+- [X] Después de elegir, se respeta un `retorno` seguro y se ignora uno externo.
+- [X] `cambiarRol` cambia el rol activo, va al inicio del rol nuevo y no hace nada si el rol es el mismo.
+- [X] Recargar la página después de elegir conserva el rol activo.
+- [X] "Ingresar con otra cuenta" cierra la sesión y lleva a `/login` sin aviso de motivo.
+- [X] Todas las opciones se pueden recorrer y activar solo con el teclado, con foco visible.
+- [X] A 375 px de ancho no hay desplazamiento horizontal y cada opción mide al menos 44 px de alto.
 
 ## Decisiones
 
 - **Sí:** elegir con un solo clic, sin botón "Continuar". Con pocas opciones, un paso menos y no hay un estado "elegido pero sin confirmar".
 - **No:** un selector tipo lista desplegable o botones de opción. Las tarjetas con una frase explican mejor la diferencia entre roles.
 - **Sí:** orden fijo de los roles. La pantalla se ve igual para todos y no depende del orden del token.
-- **Sí:** mostrar una sola opción por rol cuando el token lo repite, y quedarse con el de menor `personaRolId`. Se asume que es el original y el que ya tiene historial. Es una solución de interfaz para un defecto del backend.
+- **Sí:** mostrar una sola opción por rol cuando el token lo repite, y quedarse con el de menor `personaRolId`. Se asume que es el original y el que ya tiene historial. El backend ya rechaza los duplicados nuevos (409); el filtro se mantiene como defensa para datos anteriores a esa validación y para dos asignaciones simultáneas, que el backend no bloquea a nivel de BD.
 - **Sí:** `cambiarRol` navega siempre al inicio del rol nuevo, porque la ruta actual podría no existir para ese rol.
 - **No:** recordar el último rol usado entre sesiones. El servicio de sesión borra todo al cerrar sesión, y para esta versión no vale la complejidad.
 - **Sí:** el saludo usa el `usuario` de la sesión, para no depender de una llamada al backend en una pantalla de paso.
@@ -98,7 +99,7 @@ Reglas:
 
 | Riesgo | Mitigación |
 | --- | --- |
-| El backend permite asignar dos veces el mismo rol a una persona (`asignarRol` no valida duplicados) | La interfaz muestra una sola opción. Se anota como pendiente del backend: impedir la duplicación. |
+| Una persona puede tener el mismo rol activo dos veces: filas creadas antes de que `asignarRol` validara duplicados (hoy responde 409), o dos asignaciones simultáneas, porque la validación está en el servicio y no hay restricción única en la BD | La interfaz muestra una sola opción. Los datos antiguos se limpian desactivando el rol sobrante; la restricción en la BD se anota como pendiente del backend. |
 | El rol activo es solo un concepto de la interfaz: el token trae todos los roles y el gateway autoriza con todos | Documentado. La interfaz limita lo que se muestra, pero no sustituye la autorización del gateway. Si hiciera falta aislar los permisos por rol, el backend debería recibir el rol activo. |
 | Cambiar de rol mientras se edita un formulario pierde lo escrito | El cambio solo se hace desde el menú; las pantallas con formularios largos avisarán de cambios sin guardar (SPEC de estados compartidos). |
 | Un rol nuevo del backend que la interfaz no conoce | Se descarta al leer el token (SPEC 01), por lo que no aparece en la lista. |
@@ -108,7 +109,7 @@ Reglas:
 - El menú de la cabecera, el avatar y los menús por rol (SPEC 05).
 - El nombre completo de la persona (SPEC 07).
 - Recordar el último rol usado.
-- La validación del backend contra roles duplicados.
+- La restricción única en la BD contra roles duplicados y la limpieza de los datos antiguos.
 - Aislar los permisos del API por rol activo.
 
 Cada uno, si se aborda, va en su propia spec.
