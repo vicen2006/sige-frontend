@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
+import { rolesUnicos } from '../../../core/auth/roles-ui';
 import { INICIO_POR_ROL, rutaRetornoSegura } from '../../../core/auth/rutas';
 import { SelectorRol } from '../../../shared/selector-rol/selector-rol';
 
@@ -18,6 +19,8 @@ export class ElegirRol {
 
   protected readonly roles = this.auth.roles;
   protected readonly usuario = computed(() => this.auth.sesion()?.usuario ?? '');
+  /** Con cuatro o más roles el selector usa dos columnas en escritorio, y la página se ensancha. */
+  protected readonly anchoAmplio = computed(() => rolesUnicos(this.roles()).length >= 4);
 
   constructor() {
     // Defensa: una sesión sin roles no sirve para entrar. `RedireccionSesion` lleva a /login.
