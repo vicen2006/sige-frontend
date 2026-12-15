@@ -1,6 +1,6 @@
 # SPEC 05 — Estructura de la aplicación
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 01, SPEC 02, SPEC 04
 > **Fecha:** 2026-11-17
 > **Objetivo:** El marco que envuelve todas las pantallas con sesión: cabecera con el menú de usuario, navegación según el rol activo y una portada vacía para cada rol.
