@@ -1,0 +1,22 @@
+:host {
+  display: block;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--color-sige-tinta);
+  outline-offset: 2px;
+}
+
+/* Icono del kit (public/iconos-ui) teñido con el color del texto: el rojo de alerta. */
+.icono {
+  display: inline-block;
+  width: 2.5rem;
+  height: 2.5rem;
+  background: currentColor;
+  mask: url('/iconos-ui/circle-alert.svg') center / contain no-repeat;
+}

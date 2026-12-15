@@ -1,0 +1,8 @@
+<div role="alert">
+  <span class="icono text-sige-rojo-alerta" aria-hidden="true"></span>
+  <h2 class="titulo">{{ titulo() }}</h2>
+  <p class="mensaje">{{ descrito().mensaje }}</p>
+  @if (descrito().reintentable) {
+    <button type="button" class="reintentar min-h-11" (click)="reintentar.emit()">Reintentar</button>
+  }
+</div>
