@@ -8,3 +8,26 @@
   background: currentColor;
   mask: var(--icono) center / contain no-repeat;
 }
+
+.icono-usuario {
+  --icono: url('/iconos-ui/user.svg');
+}
+
+.icono-abrir {
+  --icono: url('/iconos-ui/chevron-down.svg');
+}
+
+.icono-cambiar {
+  --icono: url('/iconos-ui/arrow-left-right.svg');
+}
+
+.icono-salir {
+  --icono: url('/iconos-ui/log-out.svg');
+}
+
+/* Un usuario largo se recorta; el valor completo queda en `title`. */
+.usuario {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -3,7 +3,40 @@
 <header>
   <img src="marca/sige-lockup.svg" alt="SIGE Escolar" width="296" height="64" class="h-8 w-auto" />
   <p>Colegio Santa Marta</p>
+
+  <button type="button" class="menu-usuario" [cdkMenuTriggerFor]="menuUsuario">
+    <span class="icono icono-usuario" aria-hidden="true"></span>
+    <span class="usuario" [title]="usuario()">{{ usuario() }}</span>
+    <span class="rol-activo">{{ tituloRolActivo() }}</span>
+    <span class="icono icono-abrir" aria-hidden="true"></span>
+  </button>
 </header>
+
+<ng-template #menuUsuario>
+  <div cdkMenu class="menu">
+    <div class="encabezado-menu" aria-hidden="true">
+      <span class="usuario" [title]="usuario()">{{ usuario() }}</span>
+      <span class="rol-activo">{{ tituloRolActivo() }}</span>
+    </div>
+
+    @if (otrosRoles().length > 0) {
+      <div cdkMenuGroup role="group" aria-labelledby="titulo-cambiar-rol" class="cambiar-rol">
+        <p id="titulo-cambiar-rol" class="titulo-grupo">Cambiar de rol</p>
+        @for (rol of otrosRoles(); track rol.personaRolId) {
+          <button type="button" cdkMenuItem (cdkMenuItemTriggered)="cambiarRol(rol.personaRolId)">
+            <span class="icono icono-cambiar" aria-hidden="true"></span>
+            {{ tituloRol(rol.rol) }}
+          </button>
+        }
+      </div>
+    }
+
+    <button type="button" cdkMenuItem class="cerrar-sesion" (cdkMenuItemTriggered)="cerrarSesion()">
+      <span class="icono icono-salir" aria-hidden="true"></span>
+      Cerrar sesión
+    </button>
+  </div>
+</ng-template>
 
 @if (esEscritorio()) {
   <nav aria-label="Principal">
