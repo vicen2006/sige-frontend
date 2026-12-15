@@ -1,6 +1,6 @@
 # SPEC 06 — Estados compartidos y páginas de sistema
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 02, SPEC 05
 > **Fecha:** 2026-11-17
 > **Objetivo:** Dar a todas las pantallas los mismos componentes para los estados cargando, vacío y error, una traducción única de los errores del backend a mensajes claros, y las páginas "sin permiso" y "no encontrado".
