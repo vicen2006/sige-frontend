@@ -1,6 +1,6 @@
 # SPEC 05 — Estructura de la aplicación
 
-> **Estado:** Borrador
+> **Estado:** Implementado
 > **Depende de:** SPEC 01, SPEC 02, SPEC 04
 > **Fecha:** 2026-11-17
 > **Objetivo:** El marco que envuelve todas las pantallas con sesión: cabecera con el menú de usuario, navegación según el rol activo y una portada vacía para cada rol.
@@ -76,20 +76,20 @@ Reglas:
 
 ## Criterios de aceptación
 
-- [ ] `ng build` sin errores ni advertencias nuevas y `npm test` pasa todas las pruebas.
-- [ ] Probado contra el backend real con un usuario de cada rol: cada uno llega a su portada y solo a la suya.
-- [ ] En escritorio (1280 px) todos los roles ven la barra lateral izquierda con su ítem **Inicio**.
-- [ ] A 375 px, Apoderado y Estudiante ven la barra inferior; los demás roles ven el botón de menú que abre el cajón.
-- [ ] Con más de 5 ítems, la barra inferior muestra 4 y un botón **Más** con el resto (verificado con la prueba de `partirMenuMovil`).
-- [ ] El menú de usuario muestra el usuario y el rol activo.
-- [ ] **Cambiar de rol** solo aparece con más de un rol y lleva al inicio del rol elegido.
-- [ ] **Cerrar sesión** lleva a `/login` sin aviso de motivo.
-- [ ] El ítem activo se distingue por borde y peso del texto, no solo por color.
-- [ ] El enlace "Saltar al contenido" es el primer elemento que recibe el foco y lleva a `main`.
-- [ ] Después de cada navegación, el foco queda en `main` y cambia el título de la pestaña.
-- [ ] El cajón y el panel **Más** se cierran con Escape y devuelven el foco a su botón.
-- [ ] Toda la cabecera, la navegación y el menú de usuario se pueden usar solo con el teclado.
-- [ ] A 375 px no hay desplazamiento horizontal y los destinos táctiles miden al menos 44 px.
+- [X] `ng build` sin errores ni advertencias nuevas y `npm test` pasa todas las pruebas.
+- [X] Probado contra el backend real con un usuario de cada rol: cada uno llega a su portada y solo a la suya.
+- [X] En escritorio (1280 px) todos los roles ven la barra lateral izquierda con su ítem **Inicio**.
+- [X] A 375 px, Apoderado y Estudiante ven la barra inferior; los demás roles ven el botón de menú que abre el cajón.
+- [X] Con más de 5 ítems, la barra inferior muestra 4 y un botón **Más** con el resto (verificado con la prueba de `partirMenuMovil`).
+- [X] El menú de usuario muestra el usuario y el rol activo.
+- [X] **Cambiar de rol** solo aparece con más de un rol y lleva al inicio del rol elegido.
+- [x] **Cerrar sesión** lleva a `/login` sin aviso de motivo.
+- [X] El ítem activo se distingue por borde y peso del texto, no solo por color.
+- [X] El enlace "Saltar al contenido" es el primer elemento que recibe el foco y lleva a `main`.
+- [X] Después de cada navegación, el foco queda en `main` y cambia el título de la pestaña.
+- [X] El cajón y el panel **Más** se cierran con Escape y devuelven el foco a su botón.
+- [X] Toda la cabecera, la navegación y el menú de usuario se pueden usar solo con el teclado.
+- [X] A 375 px no hay desplazamiento horizontal y los destinos táctiles miden al menos 44 px.
 
 ## Decisiones
 

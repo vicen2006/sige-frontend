@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Posiciona los paneles flotantes del CDK (menú de usuario). */
+@import "@angular/cdk/overlay-prebuilt.css";
 
 /* Tokens de marca SIGE (kit sige-brand). Generan utilidades: bg-sige-papel, text-sige-tinta, etc. */
 @theme {

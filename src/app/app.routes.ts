@@ -1,5 +1,18 @@
-import { Routes } from '@angular/router';
-import { elegirRolGuard, invitadoGuard } from './core/auth/guards';
+import { Route, Routes } from '@angular/router';
+import { Rol } from './core/auth/auth.models';
+import { elegirRolGuard, invitadoGuard, rolGuard, sesionGuard } from './core/auth/guards';
+import { ORDEN_ROLES } from './core/auth/roles-ui';
+import { INICIO_POR_ROL } from './core/auth/rutas';
+
+/** Portada de un rol: `/directivo`, `/docente`, etc. Solo entra ese rol. */
+function portada(rol: Rol): Route {
+  return {
+    path: INICIO_POR_ROL[rol].slice(1),
+    canActivate: [rolGuard(rol)],
+    title: 'Inicio · SIGE Escolar',
+    loadComponent: () => import('./features/inicio/portada-rol/portada-rol').then((m) => m.PortadaRol),
+  };
+}
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'login' },
@@ -14,5 +27,11 @@ export const routes: Routes = [
     canActivate: [elegirRolGuard],
     title: 'Elegir rol · SIGE Escolar',
     loadComponent: () => import('./features/auth/elegir-rol/elegir-rol').then((m) => m.ElegirRol),
+  },
+  {
+    path: '',
+    canActivate: [sesionGuard],
+    loadComponent: () => import('./core/layout/shell/shell').then((m) => m.Shell),
+    children: ORDEN_ROLES.map(portada),
   },
 ];

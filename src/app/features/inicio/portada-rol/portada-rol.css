@@ -1,0 +1,8 @@
+:host {
+  display: block;
+}
+
+/* Un usuario sin espacios no debe desbordar el título en pantallas angostas. */
+h1 {
+  overflow-wrap: anywhere;
+}

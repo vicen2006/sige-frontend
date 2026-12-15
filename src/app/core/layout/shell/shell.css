@@ -1,0 +1,146 @@
+/* Escritorio (desde 1024 px): cabecera arriba, barra lateral de 240 px y contenido. Debajo, una sola columna. */
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  min-height: 100dvh;
+}
+
+@media (min-width: 1024px) {
+  :host {
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+
+  .cabecera {
+    grid-column: 1 / -1;
+  }
+}
+
+:host ::selection {
+  background: var(--color-sige-tinta);
+  color: var(--color-sige-blanco);
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--color-sige-tinta);
+  outline-offset: 2px;
+}
+
+/* `main` recibe el foco por programa en cada navegación; no es un control, así que no se dibuja el anillo. */
+main:focus {
+  outline: none;
+}
+
+/* La barra inferior es fija: el contenido deja su alto libre al final. */
+main.con-barra-inferior {
+  padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+}
+
+/* Destinos de navegación. El activo se marca con borde y peso, no solo con color. */
+.destino {
+  border: 1px solid transparent;
+  color: var(--color-sige-tapa);
+  text-decoration: none;
+}
+
+.destino:hover {
+  background: color-mix(in srgb, var(--color-sige-tinta) 5%, transparent);
+}
+
+.destino.activo {
+  border-color: var(--color-sige-tinta);
+  background: color-mix(in srgb, var(--color-sige-tinta) 5%, transparent);
+  color: var(--color-sige-tinta);
+  font-weight: 700;
+}
+
+/* En la barra inferior: icono sobre la etiqueta, con objetivo táctil de 56 px de alto. */
+.destino-inferior {
+  display: grid;
+  min-height: 3.5rem;
+  place-content: center;
+  justify-items: center;
+  gap: 0.125rem;
+  border-radius: 0.25rem;
+  background: transparent;
+  padding: 0.25rem;
+  font-size: 0.875rem;
+  line-height: 1.2;
+}
+
+.boton-mas[aria-expanded='true'] {
+  border-color: var(--color-sige-tinta);
+  color: var(--color-sige-tinta);
+  font-weight: 700;
+}
+
+/* Menús y paneles flotantes: la única superficie con sombra, según el brief. */
+.menu,
+.panel-mas,
+.cajon {
+  box-shadow: 0 8px 24px rgb(22 34 63 / 0.14);
+}
+
+.item-menu {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0 1rem;
+  text-align: left;
+}
+
+.item-menu:hover,
+.item-menu:focus {
+  background: color-mix(in srgb, var(--color-sige-tinta) 8%, transparent);
+}
+
+.item-menu:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Iconos del kit (public/iconos-ui) teñidos con el color del texto. */
+.icono {
+  display: inline-block;
+  width: 1.25rem;
+  height: 1.25rem;
+  background: currentColor;
+  mask: var(--icono) center / contain no-repeat;
+}
+
+.icono-usuario {
+  --icono: url('/iconos-ui/user.svg');
+}
+
+.icono-abrir {
+  --icono: url('/iconos-ui/chevron-down.svg');
+}
+
+.icono-cambiar {
+  --icono: url('/iconos-ui/arrow-left-right.svg');
+}
+
+.icono-cerrar {
+  --icono: url('/iconos-ui/x.svg');
+}
+
+.icono-mas {
+  --icono: url('/iconos-ui/ellipsis.svg');
+}
+
+.icono-salir {
+  --icono: url('/iconos-ui/log-out.svg');
+}
+
+/* Un usuario largo se recorta; el valor completo queda en `title`. */
+.usuario {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -1,0 +1,178 @@
+<a
+  href="#contenido"
+  class="saltar fixed left-4 top-3 z-50 -translate-y-24 rounded-sm bg-sige-tinta px-4 py-3 font-medium text-sige-blanco focus:translate-y-0"
+  (click)="saltarAlContenido($event)"
+>Saltar al contenido</a>
+
+<header class="cabecera sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-sige-tinta/15 bg-sige-blanco px-4 lg:px-6">
+  @if (navegacion() === 'cajon') {
+    <button
+      #botonCajon
+      type="button"
+      class="abrir-cajon -ml-2 inline-flex min-h-11 items-center rounded-sm px-2 font-medium text-sige-tinta hover:bg-sige-tinta/5"
+      aria-controls="cajon"
+      [attr.aria-expanded]="cajonAbierto()"
+      (click)="abrirCajon()"
+    >
+      Menú
+    </button>
+  }
+
+  <span class="flex min-w-0 items-center gap-3">
+    <img src="marca/sige-mark.svg" alt="SIGE Escolar" width="32" height="32" class="size-8 shrink-0 sm:hidden" />
+    <img src="marca/sige-lockup.svg" alt="SIGE Escolar" width="296" height="64" class="hidden h-8 w-auto shrink-0 sm:block" />
+    <span class="colegio truncate border-l border-sige-tinta/15 pl-3 text-sm text-sige-tapa sm:text-base">Colegio Santa Marta</span>
+  </span>
+
+  <button
+    type="button"
+    class="menu-usuario ml-auto inline-flex min-h-11 min-w-0 items-center gap-2 rounded-sm px-2 text-left text-sige-tapa hover:bg-sige-tinta/5"
+    [cdkMenuTriggerFor]="menuUsuario"
+  >
+    <span class="icono icono-usuario shrink-0 text-sige-tinta" aria-hidden="true"></span>
+    <span class="sr-only grid min-w-0 leading-tight md:not-sr-only">
+      <span class="usuario max-w-48 font-medium" [title]="usuario()">{{ usuario() }}</span>
+      <span class="rol-activo text-sm">{{ tituloRolActivo() }}</span>
+    </span>
+    <span class="icono icono-abrir shrink-0" aria-hidden="true"></span>
+  </button>
+</header>
+
+<ng-template #menuUsuario>
+  <div cdkMenu class="menu grid min-w-60 max-w-[min(20rem,calc(100vw-2rem))] rounded-lg border border-sige-tinta/20 bg-sige-blanco py-2 text-sige-tapa">
+    <div class="encabezado-menu grid border-b border-sige-tinta/15 px-4 pb-3 pt-1 leading-snug" aria-hidden="true">
+      <span class="usuario font-medium" [title]="usuario()">{{ usuario() }}</span>
+      <span class="rol-activo text-sm">{{ tituloRolActivo() }}</span>
+    </div>
+
+    @if (otrosRoles().length > 0) {
+      <div cdkMenuGroup role="group" aria-labelledby="titulo-cambiar-rol" class="cambiar-rol grid border-b border-sige-tinta/15 py-2">
+        <p id="titulo-cambiar-rol" class="titulo-grupo px-4 pb-1 text-sm font-medium">Cambiar de rol</p>
+        @for (rol of otrosRoles(); track rol.personaRolId) {
+          <button type="button" cdkMenuItem class="item-menu" (cdkMenuItemTriggered)="cambiarRol(rol.personaRolId)">
+            <span class="icono icono-cambiar shrink-0 text-sige-tinta" aria-hidden="true"></span>
+            {{ tituloRol(rol.rol) }}
+          </button>
+        }
+      </div>
+    }
+
+    <button type="button" cdkMenuItem class="item-menu cerrar-sesion mt-2" (cdkMenuItemTriggered)="cerrarSesion()">
+      <span class="icono icono-salir shrink-0 text-sige-tinta" aria-hidden="true"></span>
+      Cerrar sesión
+    </button>
+  </div>
+</ng-template>
+
+<ng-template #enlaces let-lista>
+  <ul role="list" class="grid gap-1">
+    @for (item of lista; track item.ruta) {
+      <li>
+        <a
+          class="destino flex min-h-11 items-center gap-3 rounded-sm px-3"
+          [routerLink]="item.ruta"
+          routerLinkActive="activo"
+          ariaCurrentWhenActive="page"
+          (click)="cerrarPaneles()"
+        >
+          <span class="icono shrink-0" [style.--icono]="'url(/iconos-ui/' + item.icono + '.svg)'" aria-hidden="true"></span>
+          {{ item.etiqueta }}
+        </a>
+      </li>
+    }
+  </ul>
+</ng-template>
+
+@switch (navegacion()) {
+  @case ('lateral') {
+    <nav aria-label="Principal" class="barra-lateral sticky top-16 h-[calc(100dvh-4rem)] overflow-y-auto border-r border-sige-tinta/15 bg-sige-blanco p-3">
+      <ng-container *ngTemplateOutlet="enlaces; context: { $implicit: items() }" />
+    </nav>
+  }
+  @case ('cajon') {
+    @if (cajonAbierto()) {
+      <div class="fondo fixed inset-0 z-40 bg-sige-tapa/40" (click)="cerrarCajon()" aria-hidden="true"></div>
+      <div
+        id="cajon"
+        class="cajon fixed inset-y-0 left-0 z-50 grid w-72 max-w-[85vw] content-start gap-3 overflow-y-auto border-r border-sige-tinta/20 bg-sige-blanco p-3"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Menú"
+        cdkTrapFocus
+        [cdkTrapFocusAutoCapture]="true"
+        (keydown.escape)="cerrarCajon()"
+      >
+        <button
+          type="button"
+          class="cerrar-cajon inline-flex min-h-11 items-center gap-2 justify-self-start rounded-sm px-2 font-medium text-sige-tinta hover:bg-sige-tinta/5"
+          (click)="cerrarCajon()"
+        >
+          <span class="icono icono-cerrar shrink-0" aria-hidden="true"></span>
+          Cerrar menú
+        </button>
+        <nav aria-label="Principal" class="border-t border-sige-tinta/15 pt-3">
+          <ng-container *ngTemplateOutlet="enlaces; context: { $implicit: items() }" />
+        </nav>
+      </div>
+    }
+  }
+  @case ('inferior') {
+    <nav
+      aria-label="Principal"
+      class="barra-inferior fixed inset-x-0 bottom-0 z-30 border-t border-sige-tinta/15 bg-sige-blanco px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]"
+    >
+      @if (masAbierto()) {
+        <div
+          id="panel-mas"
+          class="panel-mas absolute inset-x-2 bottom-full mb-2 rounded-lg border border-sige-tinta/20 bg-sige-blanco p-2"
+          (keydown.escape)="cerrarMas()"
+        >
+          <ng-container *ngTemplateOutlet="enlaces; context: { $implicit: menuMovil().enMas }" />
+        </div>
+      }
+      <ul role="list" class="grid auto-cols-fr grid-flow-col gap-1">
+        @for (item of menuMovil().visibles; track item.ruta) {
+          <li class="grid">
+            <a
+              class="destino destino-inferior"
+              [routerLink]="item.ruta"
+              routerLinkActive="activo"
+              ariaCurrentWhenActive="page"
+              (click)="cerrarPaneles()"
+            >
+              <span class="icono shrink-0" [style.--icono]="'url(/iconos-ui/' + item.icono + '.svg)'" aria-hidden="true"></span>
+              {{ item.etiqueta }}
+            </a>
+          </li>
+        }
+        @if (menuMovil().enMas.length > 0) {
+          <li class="grid">
+            <button
+              #botonMas
+              type="button"
+              class="boton-mas destino destino-inferior"
+              aria-controls="panel-mas"
+              [attr.aria-expanded]="masAbierto()"
+              (click)="alternarMas()"
+            >
+              <span class="icono icono-mas shrink-0" aria-hidden="true"></span>
+              Más
+            </button>
+          </li>
+        }
+      </ul>
+    </nav>
+  }
+}
+
+<main
+  id="contenido"
+  tabindex="-1"
+  #contenido
+  class="min-w-0 px-4 pt-6 pb-10 md:px-8 md:pt-8"
+  [class.con-barra-inferior]="navegacion() === 'inferior'"
+>
+  <div class="mx-auto max-w-6xl">
+    <router-outlet />
+  </div>
+</main>
