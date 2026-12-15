@@ -1,4 +1,7 @@
 <div class="max-w-prose">
   <h1 class="mb-4 border-b border-sige-tinta/15 pb-4 font-titulo text-3xl font-semibold text-sige-tapa">Hola, {{ usuario() }}</h1>
-  <p class="text-lg text-sige-tapa">Tu panel de {{ rol() }} se está preparando.</p>
+  <app-estado-vacio
+    [titulo]="'Tu panel de ' + rol() + ' se está preparando.'"
+    mensaje="Muy pronto encontrarás aquí tus herramientas."
+  />
 </div>

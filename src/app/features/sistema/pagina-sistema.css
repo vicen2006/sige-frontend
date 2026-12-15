@@ -1,0 +1,23 @@
+/* Estilos comunes de las páginas de sistema (sin permiso, no encontrado). El diseño final llega en el paso 6. */
+:host {
+  display: block;
+}
+
+.accion {
+  display: inline-flex;
+  align-items: center;
+}
+
+.accion:focus-visible {
+  outline: 2px solid var(--color-sige-tinta);
+  outline-offset: 2px;
+}
+
+/* Iconos del kit (public/iconos-ui) teñidos con el color del texto. */
+.icono {
+  display: inline-block;
+  width: 2.5rem;
+  height: 2.5rem;
+  background: currentColor;
+  mask: var(--icono) center / contain no-repeat;
+}

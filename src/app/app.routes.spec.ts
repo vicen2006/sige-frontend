@@ -1,14 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
 import { AuthService } from './core/auth/sesion/auth.service';
-
-@Component({ template: '' })
-class Vacio {}
 
 function base64Url(texto: string): string {
   const bytes = new TextEncoder().encode(texto);
@@ -31,8 +27,7 @@ describe('rutas de la aplicación', () => {
     localStorage.clear();
     TestBed.configureTestingModule({
       providers: [
-        // `/sin-permiso` llega con la SPEC 06; aquí basta un destino vacío.
-        provideRouter([...routes, { path: 'sin-permiso', component: Vacio }]),
+        provideRouter(routes),
         provideHttpClient(),
         provideHttpClientTesting(),
       ],
@@ -101,7 +96,9 @@ describe('rutas de la aplicación', () => {
         expect(TestBed.inject(Router).url).toBe(ruta);
         expect(el.querySelector('app-shell main app-portada-rol')).not.toBeNull();
         expect(el.querySelector('h1')!.textContent).toBe('Hola, ana');
-        expect(el.textContent).toContain(`Tu panel de ${nombre} se está preparando.`);
+        const vacio = el.querySelector('app-portada-rol app-estado-vacio')!;
+        expect(vacio.querySelector('h2')!.textContent!.trim()).toBe(`Tu panel de ${nombre} se está preparando.`);
+        expect(vacio.textContent).toContain('Muy pronto encontrarás aquí tus herramientas.');
         expect(document.title).toBe('Inicio · SIGE Escolar');
       });
     }
@@ -116,6 +113,19 @@ describe('rutas de la aplicación', () => {
     it('sin sesión, una portada lleva a /login con retorno', async () => {
       await RouterTestingHarness.create('/docente');
       expect(TestBed.inject(Router).url).toBe('/login?retorno=%2Fdocente');
+    });
+
+    it('el rol distinto ve la página sin permiso dentro del marco', async () => {
+      localStorage.setItem('sige:sesion:v1', crearToken([{ personaRolId: 9, rol: 'APODERADO' }]));
+      TestBed.inject(AuthService).restaurar();
+      const harness = await RouterTestingHarness.create('/directivo');
+      const el = harness.fixture.nativeElement as HTMLElement;
+
+      expect(TestBed.inject(Router).url).toBe('/sin-permiso');
+      expect(el.querySelector('app-shell main app-sin-permiso')).not.toBeNull();
+      expect(el.querySelector('h1')!.textContent).toBe('No tienes permiso para ver esto');
+      expect(el.textContent).toContain('Tu rol actual no puede entrar a esta página.');
+      expect(document.title).toBe('Sin permiso · SIGE Escolar');
     });
 
     it('la carga inicial no mueve el foco a main', async () => {
@@ -136,6 +146,71 @@ describe('rutas de la aplicación', () => {
       await harness.navigateByUrl('/docente?otra=1');
       TestBed.tick();
       expect(document.activeElement).toBe(el.querySelector('main#contenido'));
+    });
+  });
+
+  describe('páginas de sistema', () => {
+    afterEach(() => TestBed.inject(AuthService).cerrarSesion());
+
+    it('con sesión, una dirección desconocida muestra no encontrado dentro del marco', async () => {
+      localStorage.setItem('sige:sesion:v1', crearToken());
+      TestBed.inject(AuthService).restaurar();
+      const harness = await RouterTestingHarness.create('/no-existe/de-verdad');
+      const el = harness.fixture.nativeElement as HTMLElement;
+
+      expect(TestBed.inject(Router).url).toBe('/no-existe/de-verdad');
+      expect(el.querySelector('app-shell main app-no-encontrado')).not.toBeNull();
+      expect(el.querySelector('h1')!.textContent).toBe('No encontramos esa página');
+      expect(el.textContent).toContain('Puede que la dirección esté mal escrita o que la página ya no exista.');
+      expect(document.title).toBe('Página no encontrada · SIGE Escolar');
+    });
+
+    it('sin sesión, una dirección desconocida lleva a /login con retorno', async () => {
+      await RouterTestingHarness.create('/no-existe');
+      expect(TestBed.inject(Router).url).toBe('/login?retorno=%2Fno-existe');
+    });
+
+    it('Volver al inicio lleva al inicio del rol activo', async () => {
+      localStorage.setItem('sige:sesion:v1', crearToken([{ personaRolId: 9, rol: 'APODERADO' }]));
+      TestBed.inject(AuthService).restaurar();
+      const harness = await RouterTestingHarness.create('/sin-permiso');
+      const enlace = (harness.fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
+        'app-sin-permiso a',
+      )!;
+
+      expect(enlace.textContent!.trim()).toBe('Volver al inicio');
+      enlace.click();
+      await harness.fixture.whenStable();
+      expect(TestBed.inject(Router).url).toBe('/apoderado');
+    });
+
+    it('Ir al inicio lleva al inicio del rol activo', async () => {
+      localStorage.setItem('sige:sesion:v1', crearToken([{ personaRolId: 4, rol: 'INSPECTOR' }]));
+      TestBed.inject(AuthService).restaurar();
+      const harness = await RouterTestingHarness.create('/no-existe');
+      const enlace = (harness.fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
+        'app-no-encontrado a',
+      )!;
+
+      expect(enlace.textContent!.trim()).toBe('Ir al inicio');
+      enlace.click();
+      await harness.fixture.whenStable();
+      expect(TestBed.inject(Router).url).toBe('/inspector');
+    });
+
+    it('los iconos son decorativos: candado en sin permiso y lupa en no encontrado', async () => {
+      localStorage.setItem('sige:sesion:v1', crearToken());
+      TestBed.inject(AuthService).restaurar();
+      const harness = await RouterTestingHarness.create('/sin-permiso');
+      const el = harness.fixture.nativeElement as HTMLElement;
+      let icono = el.querySelector<HTMLElement>('app-sin-permiso .icono')!;
+      expect(icono.getAttribute('aria-hidden')).toBe('true');
+      expect(icono.style.getPropertyValue('--icono')).toContain('/iconos-ui/lock.svg');
+
+      await harness.navigateByUrl('/no-existe');
+      icono = el.querySelector<HTMLElement>('app-no-encontrado .icono')!;
+      expect(icono.getAttribute('aria-hidden')).toBe('true');
+      expect(icono.style.getPropertyValue('--icono')).toContain('/iconos-ui/search.svg');
     });
   });
 });

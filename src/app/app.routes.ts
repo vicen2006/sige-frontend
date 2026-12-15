@@ -32,6 +32,19 @@ export const routes: Routes = [
     path: '',
     canActivate: [sesionGuard],
     loadComponent: () => import('./core/layout/shell/shell').then((m) => m.Shell),
-    children: ORDEN_ROLES.map(portada),
+    children: [
+      ...ORDEN_ROLES.map(portada),
+      {
+        path: 'sin-permiso',
+        title: 'Sin permiso · SIGE Escolar',
+        loadComponent: () => import('./features/sistema/sin-permiso/sin-permiso').then((m) => m.SinPermiso),
+      },
+      // Al final: cualquier dirección desconocida. Sin sesión, `sesionGuard` la manda antes a /login con retorno.
+      {
+        path: '**',
+        title: 'Página no encontrada · SIGE Escolar',
+        loadComponent: () => import('./features/sistema/no-encontrado/no-encontrado').then((m) => m.NoEncontrado),
+      },
+    ],
   },
 ];
