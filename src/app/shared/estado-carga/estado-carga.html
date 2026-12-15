@@ -1,0 +1,8 @@
+<div role="status">
+  <span class="sr-only">{{ etiqueta() }}</span>
+  <div class="filas" aria-hidden="true">
+    @for (ancho of anchos(); track $index) {
+      <div class="fila" [style.width]="ancho"></div>
+    }
+  </div>
+</div>
