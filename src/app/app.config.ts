@@ -7,9 +7,9 @@ import {
 } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { routes } from './app.routes';
-import { authInterceptor } from './core/auth/auth.interceptor';
-import { AuthService } from './core/auth/auth.service';
-import { RedireccionSesion } from './core/auth/redireccion-sesion';
+import { authInterceptor } from './core/auth/sesion/auth.interceptor';
+import { AuthService } from './core/auth/sesion/auth.service';
+import { RedireccionSesion } from './core/auth/navegacion/redireccion-sesion';
 
 export const appConfig: ApplicationConfig = {
   providers: [

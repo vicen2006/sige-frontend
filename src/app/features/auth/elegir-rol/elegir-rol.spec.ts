@@ -6,8 +6,8 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { vi } from 'vitest';
 import { RolSesion } from '../../../core/auth/auth.models';
-import { AuthService } from '../../../core/auth/auth.service';
-import { RedireccionSesion } from '../../../core/auth/redireccion-sesion';
+import { AuthService } from '../../../core/auth/sesion/auth.service';
+import { RedireccionSesion } from '../../../core/auth/navegacion/redireccion-sesion';
 import { ElegirRol } from './elegir-rol';
 
 @Component({ template: '' })

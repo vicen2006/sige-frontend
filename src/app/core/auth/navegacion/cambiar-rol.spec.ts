@@ -3,7 +3,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { vi } from 'vitest';
-import { AuthService } from './auth.service';
+import { AuthService } from '../sesion/auth.service';
 import { inyectarCambiarRol } from './cambiar-rol';
 
 function base64Url(texto: string): string {

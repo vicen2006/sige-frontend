@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
-import { AuthService } from '../../../core/auth/auth.service';
+import { AuthService } from '../../../core/auth/sesion/auth.service';
 import { Login } from './login';
 
 function crear(motivo?: string, iniciarSesion: (u: string, p: string) => Observable<void> = () => of(undefined)) {

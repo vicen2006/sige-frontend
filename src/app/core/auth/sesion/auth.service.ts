@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, OnDestroy, signal } from '@angular/core';
 import { map, Observable } from 'rxjs';
-import { ENTORNO } from '../config/entorno';
+import { ENTORNO } from '../../config/entorno';
 import {
   ErrorSesion,
   LoginRequest,
@@ -9,7 +9,7 @@ import {
   MotivoCierre,
   RolSesion,
   Sesion,
-} from './auth.models';
+} from '../auth.models';
 import {
   borrarSesion,
   guardarRolActivo,

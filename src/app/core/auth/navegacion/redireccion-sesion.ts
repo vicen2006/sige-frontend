@@ -1,6 +1,6 @@
 import { effect, inject, Injectable, untracked } from '@angular/core';
 import { Router } from '@angular/router';
-import { AuthService } from './auth.service';
+import { AuthService } from '../sesion/auth.service';
 import { rutaRetornoSegura } from './rutas';
 
 /** Único lugar que navega al perder la sesión: así `AuthService` no usa el `Router`. */

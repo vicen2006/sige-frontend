@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { AuthService } from '../../../core/auth/auth.service';
+import { AuthService } from '../../../core/auth/sesion/auth.service';
 import { rolesUnicos } from '../../../core/auth/roles-ui';
-import { INICIO_POR_ROL, rutaRetornoSegura } from '../../../core/auth/rutas';
+import { INICIO_POR_ROL, rutaRetornoSegura } from '../../../core/auth/navegacion/rutas';
 import { SelectorRol } from '../../../shared/selector-rol/selector-rol';
 
 @Component({

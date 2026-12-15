@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
-import { AuthService } from './core/auth/auth.service';
+import { AuthService } from './core/auth/sesion/auth.service';
 
 @Component({ template: '' })
 class Vacio {}

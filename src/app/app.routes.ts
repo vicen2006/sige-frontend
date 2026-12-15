@@ -1,8 +1,8 @@
 import { Route, Routes } from '@angular/router';
 import { Rol } from './core/auth/auth.models';
-import { elegirRolGuard, invitadoGuard, rolGuard, sesionGuard } from './core/auth/guards';
+import { elegirRolGuard, invitadoGuard, rolGuard, sesionGuard } from './core/auth/navegacion/guards';
 import { ORDEN_ROLES } from './core/auth/roles-ui';
-import { INICIO_POR_ROL } from './core/auth/rutas';
+import { INICIO_POR_ROL } from './core/auth/navegacion/rutas';
 
 /** Portada de un rol: `/directivo`, `/docente`, etc. Solo entra ese rol. */
 function portada(rol: Rol): Route {

@@ -1,5 +1,5 @@
 import { Rol } from '../auth/auth.models';
-import { INICIO_POR_ROL } from '../auth/rutas';
+import { INICIO_POR_ROL } from '../auth/navegacion/rutas';
 import { ItemMenu, MENU_POR_ROL, partirMenuMovil } from './menu-por-rol';
 
 function items(cantidad: number): ItemMenu[] {

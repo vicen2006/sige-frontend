@@ -1,5 +1,5 @@
 import { Rol } from '../auth/auth.models';
-import { INICIO_POR_ROL } from '../auth/rutas';
+import { INICIO_POR_ROL } from '../auth/navegacion/rutas';
 
 /** `icono` es el nombre del archivo en `public/iconos-ui/`, sin extensión. */
 export interface ItemMenu { etiqueta: string; ruta: string; icono: string; }
