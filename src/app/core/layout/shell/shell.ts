@@ -85,7 +85,8 @@ export class Shell {
     const injector = inject(Injector);
     inject(Router)
       .events.pipe(
-        filter((evento) => evento instanceof NavigationEnd),
+        // La carga inicial (id 1) no mueve el foco: así "Saltar al contenido" sigue siendo lo primero al tabular.
+        filter((evento) => evento instanceof NavigationEnd && evento.id > 1),
         takeUntilDestroyed(),
       )
       .subscribe(() => {

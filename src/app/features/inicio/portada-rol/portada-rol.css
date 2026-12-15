@@ -1,1 +1,8 @@
-/* Estilo provisional; el diseño final del brief se aplica en el paso 6 de la SPEC 05. */
+:host {
+  display: block;
+}
+
+/* Un usuario sin espacios no debe desbordar el título en pantallas angostas. */
+h1 {
+  overflow-wrap: anywhere;
+}

@@ -118,6 +118,14 @@ describe('rutas de la aplicación', () => {
       expect(TestBed.inject(Router).url).toBe('/login?retorno=%2Fdocente');
     });
 
+    it('la carga inicial no mueve el foco a main', async () => {
+      localStorage.setItem('sige:sesion:v1', crearToken());
+      TestBed.inject(AuthService).restaurar();
+      const harness = await RouterTestingHarness.create('/docente');
+      TestBed.tick();
+      expect(document.activeElement).not.toBe(harness.fixture.nativeElement.querySelector('main#contenido'));
+    });
+
     it('el foco pasa a main al terminar la navegación', async () => {
       localStorage.setItem('sige:sesion:v1', crearToken());
       TestBed.inject(AuthService).restaurar();
