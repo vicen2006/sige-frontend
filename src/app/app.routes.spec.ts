@@ -31,7 +31,8 @@ describe('rutas de la aplicación', () => {
     localStorage.clear();
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([...routes, { path: 'docente', component: Vacio }]),
+        // `/sin-permiso` llega con la SPEC 06; aquí basta un destino vacío.
+        provideRouter([...routes, { path: 'sin-permiso', component: Vacio }]),
         provideHttpClient(),
         provideHttpClientTesting(),
       ],
@@ -76,5 +77,57 @@ describe('rutas de la aplicación', () => {
     TestBed.inject(AuthService).restaurar();
     await RouterTestingHarness.create('/elegir-rol');
     expect(TestBed.inject(Router).url).toBe('/docente');
+  });
+
+  describe('portadas por rol', () => {
+    const PORTADAS: [string, string, string][] = [
+      ['DIRECTIVO', '/directivo', 'directivo'],
+      ['ADMINISTRATIVO', '/administrativo', 'administrativo'],
+      ['DOCENTE', '/docente', 'docente'],
+      ['INSPECTOR', '/inspector', 'inspector'],
+      ['APODERADO', '/apoderado', 'apoderado'],
+      ['ESTUDIANTE', '/estudiante', 'estudiante'],
+    ];
+
+    afterEach(() => TestBed.inject(AuthService).cerrarSesion());
+
+    for (const [rol, ruta, nombre] of PORTADAS) {
+      it(`${rol} entra a ${ruta} dentro del marco`, async () => {
+        localStorage.setItem('sige:sesion:v1', crearToken([{ personaRolId: 3, rol }]));
+        TestBed.inject(AuthService).restaurar();
+        const harness = await RouterTestingHarness.create(ruta);
+        const el = harness.fixture.nativeElement as HTMLElement;
+
+        expect(TestBed.inject(Router).url).toBe(ruta);
+        expect(el.querySelector('app-shell main app-portada-rol')).not.toBeNull();
+        expect(el.querySelector('h1')!.textContent).toBe('Hola, ana');
+        expect(el.textContent).toContain(`Tu panel de ${nombre} se está preparando.`);
+        expect(document.title).toBe('Inicio · SIGE Escolar');
+      });
+    }
+
+    it('un rol distinto es redirigido a /sin-permiso', async () => {
+      localStorage.setItem('sige:sesion:v1', crearToken());
+      TestBed.inject(AuthService).restaurar();
+      await RouterTestingHarness.create('/directivo');
+      expect(TestBed.inject(Router).url).toBe('/sin-permiso');
+    });
+
+    it('sin sesión, una portada lleva a /login con retorno', async () => {
+      await RouterTestingHarness.create('/docente');
+      expect(TestBed.inject(Router).url).toBe('/login?retorno=%2Fdocente');
+    });
+
+    it('el foco pasa a main al terminar la navegación', async () => {
+      localStorage.setItem('sige:sesion:v1', crearToken());
+      TestBed.inject(AuthService).restaurar();
+      const harness = await RouterTestingHarness.create('/docente');
+      const el = harness.fixture.nativeElement as HTMLElement;
+      el.querySelector<HTMLAnchorElement>('a')!.focus();
+
+      await harness.navigateByUrl('/docente?otra=1');
+      TestBed.tick();
+      expect(document.activeElement).toBe(el.querySelector('main#contenido'));
+    });
   });
 });

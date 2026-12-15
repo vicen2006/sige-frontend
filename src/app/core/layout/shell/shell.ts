@@ -1,8 +1,20 @@
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { CdkMenu, CdkMenuGroup, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
 import { Rol } from '../../auth/auth.models';
 import { AuthService } from '../../auth/auth.service';
 import { inyectarCambiarRol } from '../../auth/cambiar-rol';
@@ -68,6 +80,19 @@ export class Shell {
     const activo = this.auth.rolActivo()?.rol;
     return rolesUnicos(this.auth.roles()).filter((r) => r.rol !== activo);
   });
+
+  constructor() {
+    const injector = inject(Injector);
+    inject(Router)
+      .events.pipe(
+        filter((evento) => evento instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => {
+        // Tras el render: así gana al foco que devuelve el cajón al cerrarse por elegir un destino.
+        afterNextRender(() => this.contenido().nativeElement.focus(), { injector });
+      });
+  }
 
   protected tituloRol(rol: Rol): string {
     return INFO_ROL[rol].titulo;
