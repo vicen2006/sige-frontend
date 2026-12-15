@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { Rol } from './auth.models';
-import { AuthService } from './auth.service';
+import { Rol } from '../auth.models';
+import { AuthService } from '../sesion/auth.service';
 import { INICIO_POR_ROL, rutaRetornoSegura } from './rutas';
 
 /** Sin sesión va a `/login`; con sesión pero sin rol activo, a `/elegir-rol`. Ambos con `retorno`. */

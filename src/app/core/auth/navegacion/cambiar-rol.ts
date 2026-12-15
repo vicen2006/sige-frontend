@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { AuthService } from './auth.service';
+import { AuthService } from '../sesion/auth.service';
 import { INICIO_POR_ROL } from './rutas';
 
 /**

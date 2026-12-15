@@ -1,4 +1,4 @@
-import { Rol, RolSesion, Sesion } from './auth.models';
+import { Rol, RolSesion, Sesion } from '../auth.models';
 
 const ROLES_CONOCIDOS: readonly string[] = [
   'ESTUDIANTE', 'APODERADO', 'DOCENTE', 'INSPECTOR', 'ADMINISTRATIVO', 'DIRECTIVO',

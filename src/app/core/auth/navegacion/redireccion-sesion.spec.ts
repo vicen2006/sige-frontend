@@ -3,7 +3,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, UrlTree } from '@angular/router';
 import { vi } from 'vitest';
-import { AuthService } from './auth.service';
+import { AuthService } from '../sesion/auth.service';
 import { RedireccionSesion } from './redireccion-sesion';
 
 function base64Url(texto: string): string {

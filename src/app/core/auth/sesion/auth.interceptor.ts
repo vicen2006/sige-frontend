@@ -1,7 +1,7 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
-import { ENTORNO } from '../config/entorno';
+import { ENTORNO } from '../../config/entorno';
 import { AuthService } from './auth.service';
 
 const URL_LOGIN = `${ENTORNO.apiUrl}/identidad/auth/login`;

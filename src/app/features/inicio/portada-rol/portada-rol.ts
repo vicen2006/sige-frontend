@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { AuthService } from '../../../core/auth/auth.service';
+import { AuthService } from '../../../core/auth/sesion/auth.service';
 import { INFO_ROL } from '../../../core/auth/roles-ui';
 
 /** Portada provisional de cada rol. La ruta la protege `rolGuard`, así que el rol activo es el de la portada. */

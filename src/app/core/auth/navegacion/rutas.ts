@@ -1,4 +1,4 @@
-import { Rol } from './auth.models';
+import { Rol } from '../auth.models';
 
 export const INICIO_POR_ROL: Record<Rol, string> = {
   DIRECTIVO: '/directivo',

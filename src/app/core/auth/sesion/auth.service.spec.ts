@@ -2,7 +2,7 @@ import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
-import { ErrorSesion } from './auth.models';
+import { ErrorSesion } from '../auth.models';
 import { AuthService } from './auth.service';
 
 function base64Url(texto: string): string {

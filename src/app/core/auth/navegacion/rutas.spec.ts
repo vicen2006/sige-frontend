@@ -1,4 +1,4 @@
-import { Rol } from './auth.models';
+import { Rol } from '../auth.models';
 import { INICIO_POR_ROL, rutaRetornoSegura } from './rutas';
 
 describe('rutaRetornoSegura', () => {

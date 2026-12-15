@@ -9,7 +9,7 @@ import {
   RouterStateSnapshot,
   UrlTree,
 } from '@angular/router';
-import { AuthService } from './auth.service';
+import { AuthService } from '../sesion/auth.service';
 import { elegirRolGuard, invitadoGuard, rolGuard, sesionGuard } from './guards';
 
 function base64Url(texto: string): string {

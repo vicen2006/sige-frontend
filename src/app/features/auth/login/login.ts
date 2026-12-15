@@ -2,9 +2,9 @@ import { ChangeDetectionStrategy, Component, ElementRef, inject, signal, viewChi
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MotivoCierre } from '../../../core/auth/auth.models';
-import { AuthService } from '../../../core/auth/auth.service';
+import { AuthService } from '../../../core/auth/sesion/auth.service';
 import { ErrorLogin, MENSAJES_ERROR_LOGIN, traducirErrorLogin } from '../../../core/auth/errores-login';
-import { INICIO_POR_ROL, rutaRetornoSegura } from '../../../core/auth/rutas';
+import { INICIO_POR_ROL, rutaRetornoSegura } from '../../../core/auth/navegacion/rutas';
 
 const AVISOS_MOTIVO: Record<MotivoCierre, string> = {
   vencida: 'Tu sesión terminó por tiempo. Vuelve a ingresar.',
