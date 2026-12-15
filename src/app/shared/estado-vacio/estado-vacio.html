@@ -1,7 +1,9 @@
-@if (urlIcono(); as url) {
-  <span class="icono" [style.--icono]="url" aria-hidden="true"></span>
-}
-<h2 class="titulo">{{ titulo() }}</h2>
-<p class="mensaje">{{ mensaje() }}</p>
-<!-- En una línea: así `.accion:empty` oculta el espacio cuando no hay acción. -->
-<div class="accion"><ng-content /></div>
+<div class="mx-auto flex max-w-prose flex-col items-center px-4 py-12 text-center">
+  @if (urlIcono(); as url) {
+    <span class="icono mb-4 text-sige-tinta" [style.--icono]="url" aria-hidden="true"></span>
+  }
+  <h2 class="titulo font-titulo text-2xl font-semibold text-balance text-sige-tapa">{{ titulo() }}</h2>
+  <p class="mensaje mt-2 text-lg text-pretty text-sige-tapa">{{ mensaje() }}</p>
+  <!-- En una línea: así `.accion:empty` oculta el espacio cuando no hay acción. -->
+  <div class="accion mt-6"><ng-content /></div>
+</div>

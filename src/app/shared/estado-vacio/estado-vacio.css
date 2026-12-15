@@ -11,6 +11,12 @@
   mask: var(--icono) center / contain no-repeat;
 }
 
+/* Una palabra larga no debe desbordar a 375 px. */
+.titulo,
+.mensaje {
+  overflow-wrap: anywhere;
+}
+
 .accion:empty {
   display: none;
 }

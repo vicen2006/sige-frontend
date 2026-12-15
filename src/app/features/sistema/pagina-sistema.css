@@ -1,4 +1,4 @@
-/* Estilos comunes de las páginas de sistema (sin permiso, no encontrado). El diseño final llega en el paso 6. */
+/* Estilos comunes de las páginas de sistema (sin permiso, no encontrado). */
 :host {
   display: block;
 }
@@ -6,6 +6,7 @@
 .accion {
   display: inline-flex;
   align-items: center;
+  text-decoration: none;
 }
 
 .accion:focus-visible {

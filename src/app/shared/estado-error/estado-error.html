@@ -1,8 +1,14 @@
-<div role="alert">
-  <span class="icono text-sige-rojo-alerta" aria-hidden="true"></span>
-  <h2 class="titulo">{{ titulo() }}</h2>
-  <p class="mensaje">{{ descrito().mensaje }}</p>
+<div role="alert" class="mx-auto flex max-w-prose flex-col items-center px-4 py-12 text-center">
+  <span class="icono mb-4 text-sige-rojo-alerta" aria-hidden="true"></span>
+  <h2 class="titulo font-titulo text-2xl font-semibold text-balance text-sige-tapa">{{ titulo() }}</h2>
+  <p class="mensaje mt-2 text-lg text-pretty text-sige-tapa">{{ descrito().mensaje }}</p>
   @if (descrito().reintentable) {
-    <button type="button" class="reintentar min-h-11" (click)="reintentar.emit()">Reintentar</button>
+    <button
+      type="button"
+      class="reintentar mt-6 inline-flex min-h-11 items-center rounded-sm border border-sige-tinta bg-sige-blanco px-5 font-medium text-sige-tinta hover:bg-sige-tinta/5"
+      (click)="reintentar.emit()"
+    >
+      Reintentar
+    </button>
   }
 </div>
