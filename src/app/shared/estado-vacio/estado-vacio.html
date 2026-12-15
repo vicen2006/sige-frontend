@@ -1,0 +1,7 @@
+@if (urlIcono(); as url) {
+  <span class="icono" [style.--icono]="url" aria-hidden="true"></span>
+}
+<h2 class="titulo">{{ titulo() }}</h2>
+<p class="mensaje">{{ mensaje() }}</p>
+<!-- En una línea: así `.accion:empty` oculta el espacio cuando no hay acción. -->
+<div class="accion"><ng-content /></div>
