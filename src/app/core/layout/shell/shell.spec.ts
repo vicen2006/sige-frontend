@@ -6,6 +6,7 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { AuthService } from '../../auth/auth.service';
 import { RedireccionSesion } from '../../auth/redireccion-sesion';
+import { MENU_POR_ROL } from '../menu-por-rol';
 import { Pantalla } from '../pantalla';
 import { Shell } from './shell';
 
@@ -90,6 +91,136 @@ describe('Shell', () => {
     };
     return { el, terminar, abrirMenu, router: TestBed.inject(Router) };
   }
+
+  describe('navegación según rol y ancho', () => {
+    const barraInferior = (el: HTMLElement) => el.querySelector('nav.barra-inferior');
+    const botonCajon = (el: HTMLElement) => el.querySelector<HTMLButtonElement>('button.abrir-cajon');
+
+    for (const rol of ['DIRECTIVO', 'ADMINISTRATIVO', 'DOCENTE', 'INSPECTOR', 'APODERADO', 'ESTUDIANTE']) {
+      it(`en escritorio ${rol} ve la barra lateral`, async () => {
+        iniciar([{ personaRolId: 9, rol }]);
+        const { el } = await abrir('/otra');
+        expect(el.querySelector('nav.barra-lateral a')!.textContent!.trim()).toBe('Inicio');
+        expect(barraInferior(el)).toBeNull();
+        expect(botonCajon(el)).toBeNull();
+      });
+    }
+
+    for (const rol of ['APODERADO', 'ESTUDIANTE']) {
+      it(`en móvil ${rol} ve la barra inferior`, async () => {
+        esEscritorio.set(false);
+        iniciar([{ personaRolId: 9, rol }]);
+        const { el } = await abrir('/otra');
+        expect(barraInferior(el)!.querySelectorAll('a')).toHaveLength(1);
+        expect(el.querySelector('nav.barra-lateral')).toBeNull();
+        expect(botonCajon(el)).toBeNull();
+        expect(el.querySelector('button.boton-mas')).toBeNull();
+      });
+    }
+
+    for (const rol of ['DIRECTIVO', 'ADMINISTRATIVO', 'DOCENTE', 'INSPECTOR']) {
+      it(`en móvil ${rol} ve el botón que abre el cajón`, async () => {
+        esEscritorio.set(false);
+        iniciar([{ personaRolId: 9, rol }]);
+        const { el, terminar } = await abrir('/otra');
+        expect(barraInferior(el)).toBeNull();
+        expect(el.querySelector('nav.barra-lateral')).toBeNull();
+        expect(el.querySelector('.cajon')).toBeNull();
+
+        botonCajon(el)!.click();
+        await terminar();
+        expect(el.querySelector('.cajon nav a')!.textContent!.trim()).toBe('Inicio');
+        expect(botonCajon(el)!.getAttribute('aria-expanded')).toBe('true');
+      });
+    }
+
+    it('el cajón se cierra con Escape y devuelve el foco a su botón', async () => {
+      esEscritorio.set(false);
+      const { el, terminar } = await abrir();
+      const boton = botonCajon(el)!;
+      boton.focus();
+      boton.click();
+      await terminar();
+
+      // Que el foco entre al cajón no se puede comprobar aquí: jsdom no tiene diseño y el CDK
+      // considera invisibles todos los elementos. Se verifica a mano en el navegador.
+      const cajon = el.querySelector<HTMLElement>('.cajon')!;
+      cajon.querySelector<HTMLAnchorElement>('nav a')!.focus();
+      cajon.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await terminar();
+      expect(el.querySelector('.cajon')).toBeNull();
+      expect(document.activeElement).toBe(boton);
+    });
+
+    it('elegir un destino en el cajón lo cierra', async () => {
+      esEscritorio.set(false);
+      const { el, terminar } = await abrir('/otra');
+      botonCajon(el)!.click();
+      await terminar();
+      el.querySelector<HTMLAnchorElement>('.cajon nav a')!.click();
+      await terminar();
+      expect(el.querySelector('.cajon')).toBeNull();
+    });
+
+    describe('con más de 5 ítems', () => {
+      const original = MENU_POR_ROL.APODERADO;
+
+      beforeEach(() => {
+        MENU_POR_ROL.APODERADO = Array.from({ length: 7 }, (_, i) => ({
+          etiqueta: `Ítem ${i}`,
+          ruta: i === 0 ? '/apoderado' : `/otra?i=${i}`,
+          icono: 'house',
+        }));
+        esEscritorio.set(false);
+        iniciar([{ personaRolId: 9, rol: 'APODERADO' }]);
+      });
+
+      afterEach(() => (MENU_POR_ROL.APODERADO = original));
+
+      it('la barra inferior muestra 4 y el botón "Más" con el resto', async () => {
+        const { el, terminar } = await abrir('/apoderado');
+        const barra = barraInferior(el)!;
+        expect(barra.querySelectorAll(':scope > ul > li > a')).toHaveLength(4);
+        const mas = barra.querySelector<HTMLButtonElement>('button.boton-mas')!;
+        expect(mas.getAttribute('aria-expanded')).toBe('false');
+
+        mas.click();
+        await terminar();
+        const panel = el.querySelector('#panel-mas')!;
+        expect(Array.from(panel.querySelectorAll('a'), (a) => a.textContent!.trim())).toEqual([
+          'Ítem 4',
+          'Ítem 5',
+          'Ítem 6',
+        ]);
+        expect(mas.getAttribute('aria-expanded')).toBe('true');
+      });
+
+      it('el panel "Más" se cierra con Escape y devuelve el foco a su botón', async () => {
+        const { el, terminar } = await abrir('/apoderado');
+        const mas = el.querySelector<HTMLButtonElement>('button.boton-mas')!;
+        mas.click();
+        await terminar();
+
+        const enlace = el.querySelector<HTMLAnchorElement>('#panel-mas a')!;
+        enlace.focus();
+        enlace.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        await terminar();
+        expect(el.querySelector('#panel-mas')).toBeNull();
+        expect(document.activeElement).toBe(mas);
+      });
+    });
+
+    it('al pasar a escritorio el cajón abierto desaparece', async () => {
+      esEscritorio.set(false);
+      const { el, terminar } = await abrir();
+      botonCajon(el)!.click();
+      await terminar();
+      esEscritorio.set(true);
+      await terminar();
+      expect(el.querySelector('.cajon')).toBeNull();
+      expect(el.querySelector('nav.barra-lateral')).not.toBeNull();
+    });
+  });
 
   describe('menú de usuario', () => {
     it('muestra el usuario y el rol activo', async () => {

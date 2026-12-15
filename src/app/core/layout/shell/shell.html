@@ -4,6 +4,19 @@
   <img src="marca/sige-lockup.svg" alt="SIGE Escolar" width="296" height="64" class="h-8 w-auto" />
   <p>Colegio Santa Marta</p>
 
+  @if (navegacion() === 'cajon') {
+    <button
+      #botonCajon
+      type="button"
+      class="abrir-cajon"
+      aria-controls="cajon"
+      [attr.aria-expanded]="cajonAbierto()"
+      (click)="abrirCajon()"
+    >
+      Menú
+    </button>
+  }
+
   <button type="button" class="menu-usuario" [cdkMenuTriggerFor]="menuUsuario">
     <span class="icono icono-usuario" aria-hidden="true"></span>
     <span class="usuario" [title]="usuario()">{{ usuario() }}</span>
@@ -38,23 +51,82 @@
   </div>
 </ng-template>
 
-@if (esEscritorio()) {
-  <nav aria-label="Principal">
-    <ul role="list">
-      @for (item of items(); track item.ruta) {
-        <li>
-          <a
-            [routerLink]="item.ruta"
-            routerLinkActive="activo"
-            ariaCurrentWhenActive="page"
-          >
-            <span class="icono" [style.--icono]="'url(/iconos-ui/' + item.icono + '.svg)'" aria-hidden="true"></span>
-            {{ item.etiqueta }}
-          </a>
-        </li>
+<ng-template #enlaces let-lista>
+  <ul role="list">
+    @for (item of lista; track item.ruta) {
+      <li>
+        <a [routerLink]="item.ruta" routerLinkActive="activo" ariaCurrentWhenActive="page" (click)="cerrarPaneles()">
+          <span class="icono" [style.--icono]="'url(/iconos-ui/' + item.icono + '.svg)'" aria-hidden="true"></span>
+          {{ item.etiqueta }}
+        </a>
+      </li>
+    }
+  </ul>
+</ng-template>
+
+@switch (navegacion()) {
+  @case ('lateral') {
+    <nav aria-label="Principal" class="barra-lateral">
+      <ng-container *ngTemplateOutlet="enlaces; context: { $implicit: items() }" />
+    </nav>
+  }
+  @case ('cajon') {
+    @if (cajonAbierto()) {
+      <div class="fondo" (click)="cerrarCajon()" aria-hidden="true"></div>
+      <div
+        id="cajon"
+        class="cajon"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Menú"
+        cdkTrapFocus
+        [cdkTrapFocusAutoCapture]="true"
+        (keydown.escape)="cerrarCajon()"
+      >
+        <button type="button" class="cerrar-cajon" (click)="cerrarCajon()">
+          <span class="icono icono-cerrar" aria-hidden="true"></span>
+          Cerrar menú
+        </button>
+        <nav aria-label="Principal">
+          <ng-container *ngTemplateOutlet="enlaces; context: { $implicit: items() }" />
+        </nav>
+      </div>
+    }
+  }
+  @case ('inferior') {
+    <nav aria-label="Principal" class="barra-inferior">
+      <ul role="list">
+        @for (item of menuMovil().visibles; track item.ruta) {
+          <li>
+            <a [routerLink]="item.ruta" routerLinkActive="activo" ariaCurrentWhenActive="page" (click)="cerrarPaneles()">
+              <span class="icono" [style.--icono]="'url(/iconos-ui/' + item.icono + '.svg)'" aria-hidden="true"></span>
+              {{ item.etiqueta }}
+            </a>
+          </li>
+        }
+        @if (menuMovil().enMas.length > 0) {
+          <li>
+            <button
+              #botonMas
+              type="button"
+              class="boton-mas"
+              aria-controls="panel-mas"
+              [attr.aria-expanded]="masAbierto()"
+              (click)="alternarMas()"
+            >
+              <span class="icono icono-mas" aria-hidden="true"></span>
+              Más
+            </button>
+          </li>
+        }
+      </ul>
+      @if (masAbierto()) {
+        <div id="panel-mas" class="panel-mas" (keydown.escape)="cerrarMas()">
+          <ng-container *ngTemplateOutlet="enlaces; context: { $implicit: menuMovil().enMas }" />
+        </div>
       }
-    </ul>
-  </nav>
+    </nav>
+  }
 }
 
 <main id="contenido" tabindex="-1" #contenido>

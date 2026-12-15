@@ -21,6 +21,14 @@
   --icono: url('/iconos-ui/arrow-left-right.svg');
 }
 
+.icono-cerrar {
+  --icono: url('/iconos-ui/x.svg');
+}
+
+.icono-mas {
+  --icono: url('/iconos-ui/ellipsis.svg');
+}
+
 .icono-salir {
   --icono: url('/iconos-ui/log-out.svg');
 }
