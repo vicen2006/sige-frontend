@@ -1,0 +1,29 @@
+<a href="#contenido" class="saltar" (click)="saltarAlContenido($event)">Saltar al contenido</a>
+
+<header>
+  <img src="marca/sige-lockup.svg" alt="SIGE Escolar" width="296" height="64" class="h-8 w-auto" />
+  <p>Colegio Santa Marta</p>
+</header>
+
+@if (esEscritorio()) {
+  <nav aria-label="Principal">
+    <ul role="list">
+      @for (item of items(); track item.ruta) {
+        <li>
+          <a
+            [routerLink]="item.ruta"
+            routerLinkActive="activo"
+            ariaCurrentWhenActive="page"
+          >
+            <span class="icono" [style.--icono]="'url(/iconos-ui/' + item.icono + '.svg)'" aria-hidden="true"></span>
+            {{ item.etiqueta }}
+          </a>
+        </li>
+      }
+    </ul>
+  </nav>
+}
+
+<main id="contenido" tabindex="-1" #contenido>
+  <router-outlet />
+</main>

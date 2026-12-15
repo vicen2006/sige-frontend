@@ -1,0 +1,10 @@
+/* Estilo provisional; el diseño final del brief se aplica en el paso 6 de la SPEC 05. */
+
+/* Iconos del kit (public/iconos-ui) teñidos con el color del texto. */
+.icono {
+  display: inline-block;
+  width: 1.25rem;
+  height: 1.25rem;
+  background: currentColor;
+  mask: var(--icono) center / contain no-repeat;
+}
