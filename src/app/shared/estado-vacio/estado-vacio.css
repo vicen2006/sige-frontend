@@ -1,0 +1,22 @@
+:host {
+  display: block;
+}
+
+/* Iconos del kit (public/iconos-ui) teñidos con el color del texto. */
+.icono {
+  display: inline-block;
+  width: 2.5rem;
+  height: 2.5rem;
+  background: currentColor;
+  mask: var(--icono) center / contain no-repeat;
+}
+
+/* Una palabra larga no debe desbordar a 375 px. */
+.titulo,
+.mensaje {
+  overflow-wrap: anywhere;
+}
+
+.accion:empty {
+  display: none;
+}

@@ -1,0 +1,28 @@
+:host {
+  display: block;
+}
+
+.filas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.fila {
+  height: 1rem;
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, var(--color-sige-tapa) 10%, transparent);
+  animation: latido 1.4s ease-in-out infinite;
+}
+
+@keyframes latido {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fila {
+    animation: none;
+  }
+}
