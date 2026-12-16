@@ -1,6 +1,6 @@
 # SPEC 06 — Estados compartidos y páginas de sistema
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 02, SPEC 05
 > **Fecha:** 2026-11-17
 > **Objetivo:** Dar a todas las pantallas los mismos componentes para los estados cargando, vacío y error, una traducción única de los errores del backend a mensajes claros, y las páginas "sin permiso" y "no encontrado".
@@ -72,20 +72,20 @@ Páginas de sistema:
 
 ## Criterios de aceptación
 
-- [ ] `ng build` sin errores ni advertencias nuevas y `npm test` pasa todas las pruebas.
-- [ ] Un 403 produce "No tienes permiso para hacer esto." y nunca un código ni texto técnico.
-- [ ] Un 422 con un mensaje claro del backend muestra ese mensaje tal cual.
-- [ ] Un mensaje del backend que contiene "Exception" nunca se muestra; en su lugar sale el texto genérico.
-- [ ] Un error de conexión (backend apagado) y un 500 muestran su mensaje y el botón **Reintentar**.
-- [ ] 401, 403 y 404 no muestran el botón **Reintentar**.
-- [ ] `EstadoCarga` se anuncia como estado y su animación se detiene con "reducir movimiento".
-- [ ] Probado contra el backend real: un Apoderado que escribe la dirección de la portada de Directivo llega a `/sin-permiso`.
-- [ ] Con sesión, una dirección inexistente muestra la página de no encontrado dentro del marco de la aplicación.
-- [ ] Sin sesión, una dirección inexistente lleva a `/login` con `retorno`.
-- [ ] Los botones **Volver al inicio** e **Ir al inicio** llevan al inicio del rol activo.
-- [ ] La portada de cada rol usa `EstadoVacio`.
-- [ ] Todo se puede usar con teclado y el foco se ve en los botones.
-- [ ] A 375 px de ancho no hay desplazamiento horizontal y los botones miden al menos 44 px de alto.
+- [X] `ng build` sin errores ni advertencias nuevas y `npm test` pasa todas las pruebas.
+- [X] Un 403 produce "No tienes permiso para hacer esto." y nunca un código ni texto técnico.
+- [X] Un 422 con un mensaje claro del backend muestra ese mensaje tal cual.
+- [X] Un mensaje del backend que contiene "Exception" nunca se muestra; en su lugar sale el texto genérico.
+- [X] Un error de conexión (backend apagado) y un 500 muestran su mensaje y el botón **Reintentar**.
+- [X] 401, 403 y 404 no muestran el botón **Reintentar**.
+- [X] `EstadoCarga` se anuncia como estado y su animación se detiene con "reducir movimiento".
+- [X] Probado contra el backend real: un Apoderado que escribe la dirección de la portada de Directivo llega a `/sin-permiso`.
+- [X] Con sesión, una dirección inexistente muestra la página de no encontrado dentro del marco de la aplicación.
+- [X] Sin sesión, una dirección inexistente lleva a `/login` con `retorno`.
+- [X] Los botones **Volver al inicio** e **Ir al inicio** llevan al inicio del rol activo.
+- [X] La portada de cada rol usa `EstadoVacio`.
+- [X] Todo se puede usar con teclado y el foco se ve en los botones.
+- [X] A 375 px de ancho no hay desplazamiento horizontal y los botones miden al menos 44 px de alto.
 
 ## Decisiones
 
