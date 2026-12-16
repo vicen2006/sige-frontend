@@ -29,9 +29,14 @@
     class="menu-usuario ml-auto inline-flex min-h-11 min-w-0 items-center gap-2 rounded-sm px-2 text-left text-sige-tapa hover:bg-sige-tinta/5"
     [cdkMenuTriggerFor]="menuUsuario"
   >
-    <span class="icono icono-usuario shrink-0 text-sige-tinta" aria-hidden="true"></span>
+    @if (persona.hasValue()) {
+      @let p = persona.value();
+      <app-avatar [personaId]="p.personaId" [nombres]="p.nombres" [apellidos]="p.apellidos" />
+    } @else {
+      <span class="icono icono-usuario shrink-0 text-sige-tinta" aria-hidden="true"></span>
+    }
     <span class="sr-only grid min-w-0 leading-tight md:not-sr-only">
-      <span class="usuario max-w-48 font-medium" [title]="usuario()">{{ usuario() }}</span>
+      <span class="usuario max-w-48 font-medium" [title]="nombreVisible()">{{ nombreVisible() }}</span>
       <span class="rol-activo text-sm">{{ tituloRolActivo() }}</span>
     </span>
     <span class="icono icono-abrir shrink-0" aria-hidden="true"></span>
@@ -41,7 +46,7 @@
 <ng-template #menuUsuario>
   <div cdkMenu class="menu grid min-w-60 max-w-[min(20rem,calc(100vw-2rem))] rounded-lg border border-sige-tinta/20 bg-sige-blanco py-2 text-sige-tapa">
     <div class="encabezado-menu grid border-b border-sige-tinta/15 px-4 pb-3 pt-1 leading-snug" aria-hidden="true">
-      <span class="usuario font-medium" [title]="usuario()">{{ usuario() }}</span>
+      <span class="usuario font-medium" [title]="nombreVisible()">{{ nombreVisible() }}</span>
       <span class="rol-activo text-sm">{{ tituloRolActivo() }}</span>
     </div>
 

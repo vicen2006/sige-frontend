@@ -1,5 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -20,6 +20,13 @@ function crearToken(roles = [{ personaRolId: 7, rol: 'DOCENTE' }]): string {
     roles,
   };
   return `${base64Url('{"alg":"HS256"}')}.${base64Url(JSON.stringify(payload))}.firma`;
+}
+
+/** La cabecera pide el nombre de la persona de la sesión; mientras siga pendiente, `whenStable()` no termina. */
+function responderNombre(): void {
+  for (const peticion of TestBed.inject(HttpTestingController).match('/api/identidad/personas/12')) {
+    peticion.flush({ id: 12, nombres: 'Ana', apellidos: 'Pérez', usuario: 'ana' });
+  }
 }
 
 describe('rutas de la aplicación', () => {
@@ -180,6 +187,7 @@ describe('rutas de la aplicación', () => {
 
       expect(enlace.textContent!.trim()).toBe('Volver al inicio');
       enlace.click();
+      responderNombre();
       await harness.fixture.whenStable();
       expect(TestBed.inject(Router).url).toBe('/apoderado');
     });
@@ -194,6 +202,7 @@ describe('rutas de la aplicación', () => {
 
       expect(enlace.textContent!.trim()).toBe('Ir al inicio');
       enlace.click();
+      responderNombre();
       await harness.fixture.whenStable();
       expect(TestBed.inject(Router).url).toBe('/inspector');
     });
