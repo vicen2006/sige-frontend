@@ -1,0 +1,15 @@
+<!-- El fondo viene de la paleta del kit (shared/avatar.ts), elegido por personaId. -->
+<span
+  class="flex items-center justify-center rounded-full font-bold leading-none select-none"
+  [class.size-6]="tamano() === 'sm'"
+  [class.text-xs]="tamano() === 'sm'"
+  [class.size-8]="tamano() === 'md'"
+  [class.text-sm]="tamano() === 'md'"
+  [class.size-10]="tamano() === 'lg'"
+  [class.text-base]="tamano() === 'lg'"
+  [style.background-color]="fondo()"
+  [style.color]="colorTexto"
+  [attr.role]="conEtiqueta() ? 'img' : null"
+  [attr.aria-label]="conEtiqueta() ? nombreCompleto() : null"
+  [attr.aria-hidden]="conEtiqueta() ? null : 'true'"
+>{{ texto() }}</span>
