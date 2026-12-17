@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { computed, DestroyRef, DOCUMENT, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { catchError, count, filter, finalize, from, lastValueFrom, map, mergeMap, Observable, of, Subscription } from 'rxjs';
 import { AuthService } from '../auth/sesion/auth.service';
 import { ENTORNO } from '../config/entorno';
@@ -8,6 +8,8 @@ import { EstadoCargaNotificaciones, Notificacion } from './notificaciones.models
 const MAXIMO_RECIENTES = 5;
 /** No hay endpoint masivo: marcar todas repite el PATCH, con este máximo de peticiones abiertas. */
 const MAXIMO_MARCADOS_A_LA_VEZ = 3;
+/** No hay push: se consulta cada minuto, solo con la pestaña visible. */
+const INTERVALO_REFRESCO = 60_000;
 
 /** `null` si el PATCH resultó (o es de una sesión anterior); si no, el error. */
 type ResultadoMarcado = { error: unknown } | null;
@@ -20,9 +22,12 @@ type ResultadoMarcado = { error: unknown } | null;
 export class NotificacionesService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
+  private readonly documento = inject(DOCUMENT);
 
   private readonly personaId = computed(() => this.auth.sesion()?.personaId ?? null);
   private peticion: Subscription | null = null;
+  private refresco: Subscription | null = null;
+  private temporizador: ReturnType<typeof setInterval> | null = null;
   /** Sube al vaciar: los PATCH de una sesión anterior ya no tocan el estado. */
   private generacion = 0;
 
@@ -44,10 +49,23 @@ export class NotificacionesService {
   readonly erroresMarcado = this._erroresMarcado.asReadonly();
 
   constructor() {
-    // Cerrar sesión (o entrar con otra persona) no deja nada de la anterior.
+    // Cerrar sesión (o entrar con otra persona) no deja nada de la anterior. Sin sesión no hay refresco.
     effect(() => {
-      this.personaId();
-      untracked(() => this.vaciar());
+      const personaId = this.personaId();
+      untracked(() => {
+        this.detenerRefresco();
+        this.vaciar();
+        if (personaId !== null) this.iniciarRefresco();
+      });
+    });
+
+    const alCambiarVisibilidad = () => {
+      if (this.pestanaVisible()) this.refrescar();
+    };
+    this.documento.addEventListener('visibilitychange', alCambiarVisibilidad);
+    inject(DestroyRef).onDestroy(() => {
+      this.documento.removeEventListener('visibilitychange', alCambiarVisibilidad);
+      this.detenerRefresco();
     });
   }
 
@@ -57,6 +75,7 @@ export class NotificacionesService {
     if (personaId === null) return;
 
     this.peticion?.unsubscribe();
+    this.refresco?.unsubscribe();
     this._estado.set('cargando');
     this._error.set(null);
     this.peticion = this.http
@@ -71,6 +90,56 @@ export class NotificacionesService {
           this._estado.set('error');
         },
       });
+  }
+
+  /**
+   * Vuelve a pedir la lista en segundo plano: no pasa por `cargando` y un fallo no cambia nada
+   * (se conserva la lista anterior, sin aviso). Si una carga o un refresco ya están en curso, no hace nada.
+   */
+  private refrescar(): void {
+    const personaId = this.personaId();
+    if (personaId === null || this._estado() === 'cargando' || this.refresco) return;
+
+    this.refresco = this.http
+      .get<Notificacion[]>(`${ENTORNO.apiUrl}/comunicaciones/notificaciones/destinatario/${personaId}`)
+      .pipe(finalize(() => (this.refresco = null)))
+      .subscribe({
+        next: (lista) => {
+          this._notificaciones.set(this.combinarConLocal(lista));
+          this._estado.set('listo');
+          this._error.set(null);
+        },
+        error: () => undefined,
+      });
+  }
+
+  /**
+   * Una notificación solo va de ENVIADA a LEIDA: si aquí ya está LEIDA (marcado optimista en curso o
+   * terminado después de que salió el GET), se conserva la fila local. Así el refresco no pisa un marcado.
+   */
+  private combinarConLocal(lista: Notificacion[]): Notificacion[] {
+    const locales = new Map(this._notificaciones().map((n) => [n.id, n]));
+    return lista.map((n) => {
+      const local = locales.get(n.id);
+      return local?.estado === 'LEIDA' && n.estado === 'ENVIADA' ? local : n;
+    });
+  }
+
+  private iniciarRefresco(): void {
+    this.temporizador = setInterval(() => {
+      if (this.pestanaVisible()) this.refrescar();
+    }, INTERVALO_REFRESCO);
+  }
+
+  private detenerRefresco(): void {
+    if (this.temporizador !== null) clearInterval(this.temporizador);
+    this.temporizador = null;
+    this.refresco?.unsubscribe();
+    this.refresco = null;
+  }
+
+  private pestanaVisible(): boolean {
+    return this.documento.visibilityState === 'visible';
   }
 
   /** Optimista: la fila pasa a LEIDA al instante; si el PATCH falla, vuelve a ENVIADA y guarda el error. */

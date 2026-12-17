@@ -22,12 +22,21 @@ function notificacion(id: number, fechaCreacion: string, estado: Notificacion['e
   };
 }
 
+/** jsdom siempre dice 'visible': se reemplaza en la instancia y se avisa como lo haría el navegador. */
+function ponerVisibilidad(estado: DocumentVisibilityState, avisar = false): void {
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => estado });
+  if (avisar) document.dispatchEvent(new Event('visibilitychange'));
+}
+
 describe('NotificacionesService', () => {
   let servicio: NotificacionesService;
   let http: HttpTestingController;
   const sesion = signal<Sesion | null>(SESION);
 
   beforeEach(() => {
+    // Antes de crear el servicio: el temporizador del refresco nace con la sesión.
+    vi.useFakeTimers();
+    ponerVisibilidad('visible');
     sesion.set(SESION);
     TestBed.configureTestingModule({
       providers: [
@@ -41,7 +50,12 @@ describe('NotificacionesService', () => {
     TestBed.tick();
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    TestBed.resetTestingModule();
+    vi.useRealTimers();
+    delete (document as { visibilityState?: unknown }).visibilityState;
+  });
 
   it('empieza en estado inicial y sin notificaciones', () => {
     expect(servicio.estado()).toBe('inicial');
@@ -275,6 +289,120 @@ describe('NotificacionesService', () => {
 
       expect(servicio.notificaciones()).toEqual([]);
       expect(servicio.erroresMarcado().size).toBe(0);
+    });
+  });
+
+  describe('refresco automático', () => {
+    const MINUTO = 60_000;
+
+    function cargarCon(lista: Notificacion[]): void {
+      servicio.cargar();
+      http.expectOne(URL_PERSONA_7).flush(lista);
+    }
+
+    it('pide de nuevo a los 60 segundos con la pestaña visible', () => {
+      cargarCon([]);
+      vi.advanceTimersByTime(MINUTO - 1);
+      http.expectNone(URL_PERSONA_7);
+      vi.advanceTimersByTime(1);
+      http.expectOne(URL_PERSONA_7).flush([notificacion(1, '2026-12-01T10:00:00Z')]);
+      expect(servicio.sinLeer()).toBe(1);
+    });
+
+    it('no pasa por "cargando": la lista no parpadea', () => {
+      cargarCon([notificacion(1, '2026-12-01T10:00:00Z')]);
+      vi.advanceTimersByTime(MINUTO);
+      expect(servicio.estado()).toBe('listo');
+      expect(servicio.notificaciones()).toHaveLength(1);
+      http.expectOne(URL_PERSONA_7).flush([notificacion(1, '2026-12-01T10:00:00Z')]);
+    });
+
+    it('no pide con la pestaña oculta', () => {
+      cargarCon([]);
+      ponerVisibilidad('hidden', true);
+      vi.advanceTimersByTime(5 * MINUTO);
+      http.expectNone(URL_PERSONA_7);
+    });
+
+    it('pide una vez al volver a la pestaña', () => {
+      cargarCon([]);
+      ponerVisibilidad('hidden', true);
+      vi.advanceTimersByTime(2 * MINUTO);
+      ponerVisibilidad('visible', true);
+      http.expectOne(URL_PERSONA_7).flush([]);
+    });
+
+    it('un fallo del refresco conserva la lista y no cambia estado', () => {
+      cargarCon([notificacion(1, '2026-12-01T10:00:00Z')]);
+      vi.advanceTimersByTime(MINUTO);
+      http.expectOne(URL_PERSONA_7).flush(null, { status: 0, statusText: 'Unknown Error' });
+      expect(servicio.estado()).toBe('listo');
+      expect(servicio.error()).toBeNull();
+      expect(servicio.notificaciones()).toHaveLength(1);
+    });
+
+    it('un refresco exitoso tras un error de carga deja el estado en listo', () => {
+      servicio.cargar();
+      http.expectOne(URL_PERSONA_7).flush(null, { status: 500, statusText: 'Error' });
+      vi.advanceTimersByTime(MINUTO);
+      http.expectOne(URL_PERSONA_7).flush([]);
+      expect(servicio.estado()).toBe('listo');
+      expect(servicio.error()).toBeNull();
+    });
+
+    it('un marcado pendiente no se pisa', () => {
+      cargarCon([notificacion(1, '2026-12-01T10:00:00Z'), notificacion(2, '2026-12-02T10:00:00Z')]);
+      servicio.marcarLeida(1);
+      const patch = http.expectOne('/api/comunicaciones/notificaciones/1/marcar-leida');
+
+      vi.advanceTimersByTime(MINUTO);
+      // El backend aún no procesó el PATCH: devuelve la 1 como ENVIADA.
+      http.expectOne(URL_PERSONA_7).flush([
+        notificacion(1, '2026-12-01T10:00:00Z'),
+        notificacion(2, '2026-12-02T10:00:00Z'),
+      ]);
+      expect(servicio.notificaciones().find((n) => n.id === 1)?.estado).toBe('LEIDA');
+      expect(servicio.sinLeer()).toBe(1);
+
+      patch.flush(null, { status: 204, statusText: 'No Content' });
+      expect(servicio.sinLeer()).toBe(1);
+    });
+
+    it('un marcado revertido sí toma lo que dice el backend', () => {
+      cargarCon([notificacion(1, '2026-12-01T10:00:00Z')]);
+      servicio.marcarLeida(1);
+      http.expectOne('/api/comunicaciones/notificaciones/1/marcar-leida').flush(null, { status: 500, statusText: 'Error' });
+
+      vi.advanceTimersByTime(MINUTO);
+      http.expectOne(URL_PERSONA_7).flush([notificacion(1, '2026-12-01T10:00:00Z', 'LEIDA')]);
+      expect(servicio.sinLeer()).toBe(0);
+    });
+
+    it('no se superpone con otro refresco en curso', () => {
+      cargarCon([]);
+      vi.advanceTimersByTime(MINUTO);
+      ponerVisibilidad('visible', true);
+      vi.advanceTimersByTime(MINUTO);
+      http.expectOne(URL_PERSONA_7).flush([]);
+    });
+
+    it('sin sesión no hay peticiones', () => {
+      cargarCon([]);
+      sesion.set(null);
+      TestBed.tick();
+      vi.advanceTimersByTime(5 * MINUTO);
+      ponerVisibilidad('visible', true);
+      http.expectNone(URL_PERSONA_7);
+    });
+
+    it('al cerrar sesión se cancela un refresco en curso', () => {
+      cargarCon([notificacion(1, '2026-12-01T10:00:00Z')]);
+      vi.advanceTimersByTime(MINUTO);
+      const req = http.expectOne(URL_PERSONA_7);
+      sesion.set(null);
+      TestBed.tick();
+      expect(req.cancelled).toBe(true);
+      expect(servicio.notificaciones()).toEqual([]);
     });
   });
 });
