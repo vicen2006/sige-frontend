@@ -21,6 +21,7 @@ import { inyectarCambiarRol } from '../../auth/navegacion/cambiar-rol';
 import { INFO_ROL, rolesUnicos } from '../../auth/roles-ui';
 import { PersonasService } from '../../personas/personas.service';
 import { Avatar } from '../../../shared/avatar/avatar';
+import { Campana } from '../../../features/notificaciones/campana/campana';
 import { MENU_POR_ROL, partirMenuMovil } from '../menu-por-rol';
 import { Pantalla } from '../pantalla';
 
@@ -43,6 +44,7 @@ export type Navegacion = 'lateral' | 'cajon' | 'inferior';
     CdkMenuGroup,
     CdkMenuItem,
     Avatar,
+    Campana,
   ],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
