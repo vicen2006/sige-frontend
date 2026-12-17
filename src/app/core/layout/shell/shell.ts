@@ -12,13 +12,15 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { Rol } from '../../auth/auth.models';
 import { AuthService } from '../../auth/sesion/auth.service';
 import { inyectarCambiarRol } from '../../auth/navegacion/cambiar-rol';
 import { INFO_ROL, rolesUnicos } from '../../auth/roles-ui';
+import { PersonasService } from '../../personas/personas.service';
+import { Avatar } from '../../../shared/avatar/avatar';
 import { MENU_POR_ROL, partirMenuMovil } from '../menu-por-rol';
 import { Pantalla } from '../pantalla';
 
@@ -40,6 +42,7 @@ export type Navegacion = 'lateral' | 'cajon' | 'inferior';
     CdkMenu,
     CdkMenuGroup,
     CdkMenuItem,
+    Avatar,
   ],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
@@ -47,6 +50,7 @@ export type Navegacion = 'lateral' | 'cajon' | 'inferior';
 })
 export class Shell {
   private readonly auth = inject(AuthService);
+  private readonly personas = inject(PersonasService);
   private readonly esEscritorio = inject(Pantalla).esEscritorio;
   private readonly contenido = viewChild.required<ElementRef<HTMLElement>>('contenido');
   private readonly botonMas = viewChild<ElementRef<HTMLButtonElement>>('botonMas');
@@ -70,7 +74,15 @@ export class Shell {
   protected readonly cajonAbierto = computed(() => this._cajonAbierto() && this.navegacion() === 'cajon');
   protected readonly masAbierto = computed(() => this._masAbierto() && this.navegacion() === 'inferior');
 
-  protected readonly usuario = computed(() => this.auth.sesion()?.usuario ?? '');
+  /** Nombre de la persona de la sesión. Mientras carga o si falla, la cabecera sigue mostrando el `usuario`. */
+  protected readonly persona = rxResource({
+    params: () => this.auth.sesion()?.personaId,
+    stream: ({ params }) => this.personas.porPersonaId(params),
+  });
+  private readonly usuario = computed(() => this.auth.sesion()?.usuario ?? '');
+  protected readonly nombreVisible = computed(() =>
+    this.persona.hasValue() ? this.persona.value().nombreCompleto : this.usuario(),
+  );
   protected readonly tituloRolActivo = computed(() => {
     const rol = this.auth.rolActivo();
     return rol ? INFO_ROL[rol.rol].titulo : '';

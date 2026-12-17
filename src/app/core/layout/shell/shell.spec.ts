@@ -1,10 +1,14 @@
-import { provideHttpClient } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { Observable, of, throwError } from 'rxjs';
+import { vi } from 'vitest';
 import { AuthService } from '../../auth/sesion/auth.service';
+import { crearNombrePersona, NombrePersona } from '../../personas/personas.models';
+import { PersonasService } from '../../personas/personas.service';
 import { RedireccionSesion } from '../../auth/navegacion/redireccion-sesion';
 import { MENU_POR_ROL } from '../menu-por-rol';
 import { Pantalla } from '../pantalla';
@@ -34,10 +38,15 @@ const VARIOS_ROLES = [
 describe('Shell', () => {
   let auth: AuthService;
   const esEscritorio = signal(true);
+  /** Por defecto el nombre falla y la cabecera muestra el `usuario`, como antes de resolver nombres. */
+  let respuestaPersona: Observable<NombrePersona>;
+  const personas = { porPersonaId: vi.fn(() => respuestaPersona) };
 
   beforeEach(() => {
     localStorage.clear();
     esEscritorio.set(true);
+    respuestaPersona = throwError(() => new HttpErrorResponse({ status: 500 }));
+    personas.porPersonaId.mockClear();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
@@ -55,6 +64,7 @@ describe('Shell', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: Pantalla, useValue: { esEscritorio: esEscritorio.asReadonly() } },
+        { provide: PersonasService, useValue: personas },
       ],
     });
     auth = TestBed.inject(AuthService);
@@ -263,6 +273,31 @@ describe('Shell', () => {
       expect(auth.estaAutenticado()).toBe(false);
       expect(auth.motivoCierre()).toBeNull();
       expect(router.url).toBe('/login');
+    });
+  });
+
+  describe('nombre de la persona de la sesión', () => {
+    it('con el nombre resuelto muestra avatar y nombre completo, también en el menú', async () => {
+      respuestaPersona = of(crearNombrePersona({ id: 12, nombres: 'María José', apellidos: 'de la Fuente Rojas' }));
+      const { el, abrirMenu } = await abrir();
+      expect(personas.porPersonaId).toHaveBeenCalledWith(12);
+
+      const boton = el.querySelector('button.menu-usuario')!;
+      expect(boton.querySelector('.usuario')!.textContent).toBe('María José de la Fuente Rojas');
+      expect(boton.querySelector('.usuario')!.getAttribute('title')).toBe('María José de la Fuente Rojas');
+      expect(boton.querySelector('app-avatar')!.textContent!.trim()).toBe('MF');
+      expect(boton.querySelector('.icono-usuario')).toBeNull();
+
+      await abrirMenu();
+      expect(document.querySelector('.encabezado-menu .usuario')!.textContent).toBe('María José de la Fuente Rojas');
+    });
+
+    it('si falla muestra el usuario', async () => {
+      const { el } = await abrir();
+      const boton = el.querySelector('button.menu-usuario')!;
+      expect(boton.querySelector('.usuario')!.textContent).toBe('ana');
+      expect(boton.querySelector('app-avatar')).toBeNull();
+      expect(boton.querySelector('.icono-usuario')).not.toBeNull();
     });
   });
 
