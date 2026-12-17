@@ -17,6 +17,7 @@ type IdPersona =
   selector: 'app-persona-nombre',
   imports: [Avatar],
   templateUrl: './persona-nombre.html',
+  styleUrl: './persona-nombre.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'inline-flex min-w-0 items-center' },
 })

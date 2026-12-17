@@ -1,0 +1,16 @@
+/* Mismo latido que el esqueleto de EstadoCarga; quieto con "reducir movimiento". */
+.esqueleto {
+  animation: latido 1.4s ease-in-out infinite;
+}
+
+@keyframes latido {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esqueleto {
+    animation: none;
+  }
+}
