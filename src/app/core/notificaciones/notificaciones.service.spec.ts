@@ -148,4 +148,133 @@ describe('NotificacionesService', () => {
     servicio.cargar();
     http.expectOne('/api/comunicaciones/notificaciones/destinatario/9').flush([]);
   });
+
+  describe('marcar como leída', () => {
+    const urlMarcar = (id: number) => `/api/comunicaciones/notificaciones/${id}/marcar-leida`;
+    const esMarcar = (req: { url: string }) => /\/notificaciones\/\d+\/marcar-leida$/.test(req.url);
+
+    function cargarCon(lista: Notificacion[]): void {
+      servicio.cargar();
+      http.expectOne(URL_PERSONA_7).flush(lista);
+    }
+
+    const noLeidas = (cantidad: number) =>
+      Array.from({ length: cantidad }, (_, i) => notificacion(i + 1, `2026-12-0${i + 1}T10:00:00Z`));
+
+    it('el contador baja antes de la respuesta', () => {
+      cargarCon(noLeidas(2));
+      servicio.marcarLeida(1);
+
+      expect(servicio.sinLeer()).toBe(1);
+      expect(servicio.notificaciones().find((n) => n.id === 1)?.estado).toBe('LEIDA');
+      expect(servicio.marcando().has(1)).toBe(true);
+
+      const req = http.expectOne(urlMarcar(1));
+      expect(req.request.method).toBe('PATCH');
+      req.flush(null, { status: 204, statusText: 'No Content' });
+
+      expect(servicio.sinLeer()).toBe(1);
+      expect(servicio.marcando().has(1)).toBe(false);
+    });
+
+    it('un fallo revierte la fila y guarda el error', () => {
+      cargarCon(noLeidas(2));
+      servicio.marcarLeida(1);
+      http.expectOne(urlMarcar(1)).flush(null, { status: 0, statusText: 'Unknown Error' });
+
+      const fila = servicio.notificaciones().find((n) => n.id === 1);
+      expect(fila?.estado).toBe('ENVIADA');
+      expect(fila?.fechaLectura).toBeNull();
+      expect(servicio.sinLeer()).toBe(2);
+      expect(servicio.erroresMarcado().has(1)).toBe(true);
+      expect(servicio.marcando().has(1)).toBe(false);
+    });
+
+    it('reintentar limpia el error anterior', () => {
+      cargarCon(noLeidas(1));
+      servicio.marcarLeida(1);
+      http.expectOne(urlMarcar(1)).flush(null, { status: 500, statusText: 'Error' });
+
+      servicio.marcarLeida(1);
+      expect(servicio.erroresMarcado().has(1)).toBe(false);
+      http.expectOne(urlMarcar(1)).flush(null, { status: 204, statusText: 'No Content' });
+      expect(servicio.sinLeer()).toBe(0);
+    });
+
+    it('no pide de nuevo si ya está leída o con un PATCH en curso', () => {
+      cargarCon([notificacion(1, '2026-12-01T10:00:00Z', 'LEIDA'), notificacion(2, '2026-12-02T10:00:00Z')]);
+      servicio.marcarLeida(1);
+      servicio.marcarLeida(2);
+      servicio.marcarLeida(2);
+      http.expectOne(urlMarcar(2)).flush(null, { status: 204, statusText: 'No Content' });
+      http.expectNone(urlMarcar(1));
+    });
+
+    it('marcarTodas con 7 no leídas nunca tiene más de 3 peticiones abiertas', async () => {
+      cargarCon(noLeidas(7));
+      const resultado = servicio.marcarTodas();
+      expect(servicio.sinLeer()).toBe(0);
+
+      // `match` saca de la cola lo que devuelve: las abiertas se acumulan aquí.
+      const abiertas = http.match(esMarcar);
+      let atendidas = 0;
+      let maximo = 0;
+      while (abiertas.length > 0) {
+        maximo = Math.max(maximo, abiertas.length);
+        // Responde de a una para que entre la siguiente.
+        abiertas.shift()?.flush(null, { status: 204, statusText: 'No Content' });
+        atendidas++;
+        abiertas.push(...http.match(esMarcar));
+      }
+
+      expect(atendidas).toBe(7);
+      expect(maximo).toBe(3);
+
+      expect(await resultado).toBe(0);
+      expect(servicio.sinLeer()).toBe(0);
+    });
+
+    it('marcarTodas con 2 fallos devuelve 2 y las otras 5 quedan leídas', async () => {
+      cargarCon(noLeidas(7));
+      const resultado = servicio.marcarTodas();
+
+      const fallan = new Set([2, 5]);
+      let atendidas = 0;
+      let abiertas = http.match(esMarcar);
+      while (abiertas.length > 0) {
+        for (const req of abiertas) {
+          const id = Number(req.request.url.split('/').at(-2));
+          if (fallan.has(id)) req.flush(null, { status: 500, statusText: 'Error' });
+          else req.flush(null, { status: 204, statusText: 'No Content' });
+          atendidas++;
+        }
+        abiertas = http.match(esMarcar);
+      }
+      expect(atendidas).toBe(7);
+
+      expect(await resultado).toBe(2);
+      expect(servicio.sinLeer()).toBe(2);
+      const enviadas = servicio.notificaciones().filter((n) => n.estado === 'ENVIADA').map((n) => n.id);
+      expect(enviadas.sort()).toEqual([2, 5]);
+    });
+
+    it('marcarTodas sin no leídas resuelve 0 sin peticiones', async () => {
+      cargarCon([notificacion(1, '2026-12-01T10:00:00Z', 'LEIDA')]);
+      expect(await servicio.marcarTodas()).toBe(0);
+      http.expectNone(esMarcar);
+    });
+
+    it('un PATCH que falla después de cerrar sesión no toca el estado nuevo', () => {
+      cargarCon(noLeidas(1));
+      servicio.marcarLeida(1);
+      const req = http.expectOne(urlMarcar(1));
+
+      sesion.set(null);
+      TestBed.tick();
+      req.flush(null, { status: 500, statusText: 'Error' });
+
+      expect(servicio.notificaciones()).toEqual([]);
+      expect(servicio.erroresMarcado().size).toBe(0);
+    });
+  });
 });
