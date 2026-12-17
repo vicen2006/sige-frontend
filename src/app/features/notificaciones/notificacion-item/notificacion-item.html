@@ -1,0 +1,35 @@
+@let n = notificacion();
+<div #fila tabindex="-1" class="fila flex items-start gap-3 py-3">
+  <span class="icono icono-campana mt-0.5 shrink-0 text-sige-tinta" aria-hidden="true"></span>
+
+  <div class="min-w-0 flex-1">
+    <p [id]="idContenido" class="contenido text-pretty" [class.font-bold]="noLeida()">
+      @if (noLeida()) {
+        <span class="punto mr-2 inline-block size-2 rounded-full bg-sige-tinta align-middle" aria-hidden="true"></span>
+        <span class="sr-only">Sin leer: </span>
+      }
+      {{ n.contenido }}
+    </p>
+    <time class="mt-1 block text-sm text-sige-tapa" [attr.datetime]="n.fechaCreacion" [title]="fechaCompleta()">
+      {{ fechaRelativa() }}
+    </time>
+
+    @if (errorMarcado(); as mensaje) {
+      <p role="alert" class="error mt-2 flex items-start gap-2 text-sm text-sige-rojo-alerta">
+        <span class="icono icono-alerta mt-0.5 shrink-0" aria-hidden="true"></span>
+        <span>{{ mensaje }}</span>
+      </p>
+    }
+  </div>
+
+  @if (noLeida()) {
+    <button
+      type="button"
+      class="marcar inline-flex min-h-11 shrink-0 items-center rounded-sm px-3 text-sm font-medium text-sige-tinta hover:bg-sige-tinta/5"
+      [attr.aria-describedby]="idContenido"
+      (click)="marcarLeida()"
+    >
+      Marcar como leída
+    </button>
+  }
+</div>
