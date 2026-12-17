@@ -1,0 +1,61 @@
+<div class="max-w-prose">
+  <div class="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-sige-tinta/15 pb-4">
+    <h1 class="font-titulo text-3xl font-semibold text-sige-tapa">Notificaciones</h1>
+    @if (servicio.estado() === 'listo' && servicio.sinLeer() > 0) {
+      <button
+        type="button"
+        class="marcar-todas inline-flex min-h-11 items-center rounded-sm border border-sige-tinta bg-sige-blanco px-4 font-medium text-sige-tinta hover:bg-sige-tinta/5 disabled:cursor-wait disabled:opacity-60"
+        [disabled]="marcandoTodas()"
+        (click)="marcarTodas()"
+      >
+        Marcar todas como leídas
+      </button>
+    }
+  </div>
+
+  @if (fallidas() > 0) {
+    <div role="alert" class="aviso-fallidas mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sige-rojo-alerta">
+      <span class="flex items-start gap-2">
+        <span class="icono icono-alerta mt-0.5 shrink-0" aria-hidden="true"></span>
+        <span>{{ avisoFallidas() }}</span>
+      </span>
+      <button
+        type="button"
+        class="reintentar-todas inline-flex min-h-11 items-center rounded-sm border border-sige-tinta bg-sige-blanco px-4 font-medium text-sige-tinta hover:bg-sige-tinta/5 disabled:cursor-wait disabled:opacity-60"
+        [disabled]="marcandoTodas()"
+        (click)="marcarTodas()"
+      >
+        Reintentar
+      </button>
+    </div>
+  }
+
+  @switch (servicio.estado()) {
+    @case ('error') {
+      <app-estado-error
+        [error]="servicio.error()"
+        titulo="No pudimos cargar tus notificaciones"
+        (reintentar)="servicio.cargar()"
+      />
+    }
+    @case ('listo') {
+      @if (servicio.notificaciones().length === 0) {
+        <app-estado-vacio
+          titulo="No tienes notificaciones nuevas"
+          mensaje="Cuando haya novedades de tus cursos, las verás aquí."
+        />
+      } @else {
+        <ul class="lista bg-sige-blanco" aria-label="Notificaciones">
+          @for (n of servicio.notificaciones(); track n.id) {
+            <li class="border-b border-sige-tinta/15 px-4 last:border-b-0">
+              <app-notificacion-item [notificacion]="n" />
+            </li>
+          }
+        </ul>
+      }
+    }
+    @default {
+      <app-estado-carga [filas]="3" etiqueta="Cargando notificaciones…" />
+    }
+  }
+</div>

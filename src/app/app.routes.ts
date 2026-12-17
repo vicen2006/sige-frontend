@@ -34,6 +34,15 @@ export const routes: Routes = [
     loadComponent: () => import('./core/layout/shell/shell').then((m) => m.Shell),
     children: [
       ...ORDEN_ROLES.map(portada),
+      // Sin `rolGuard`: las notificaciones son de la persona, con cualquier rol activo.
+      {
+        path: 'notificaciones',
+        title: 'Notificaciones · SIGE Escolar',
+        loadComponent: () =>
+          import('./features/notificaciones/pagina-notificaciones/pagina-notificaciones').then(
+            (m) => m.PaginaNotificaciones,
+          ),
+      },
       {
         path: 'sin-permiso',
         title: 'Sin permiso · SIGE Escolar',

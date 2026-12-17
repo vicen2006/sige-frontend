@@ -156,6 +156,28 @@ describe('rutas de la aplicación', () => {
     });
   });
 
+  describe('notificaciones', () => {
+    afterEach(() => TestBed.inject(AuthService).cerrarSesion());
+
+    for (const rol of ['DIRECTIVO', 'ADMINISTRATIVO', 'DOCENTE', 'INSPECTOR', 'APODERADO', 'ESTUDIANTE']) {
+      it(`${rol} entra a /notificaciones dentro del marco`, async () => {
+        localStorage.setItem('sige:sesion:v1', crearToken([{ personaRolId: 3, rol }]));
+        TestBed.inject(AuthService).restaurar();
+        const harness = await RouterTestingHarness.create('/notificaciones');
+        const el = harness.fixture.nativeElement as HTMLElement;
+
+        expect(TestBed.inject(Router).url).toBe('/notificaciones');
+        expect(el.querySelector('app-shell main app-pagina-notificaciones')).not.toBeNull();
+        expect(document.title).toBe('Notificaciones · SIGE Escolar');
+      });
+    }
+
+    it('sin sesión, /notificaciones lleva a /login con retorno', async () => {
+      await RouterTestingHarness.create('/notificaciones');
+      expect(TestBed.inject(Router).url).toBe('/login?retorno=%2Fnotificaciones');
+    });
+  });
+
   describe('páginas de sistema', () => {
     afterEach(() => TestBed.inject(AuthService).cerrarSesion());
 
