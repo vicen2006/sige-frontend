@@ -1,0 +1,40 @@
+:host {
+  display: block;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible,
+.titulo:focus-visible {
+  outline: 2px solid var(--color-sige-tinta);
+  outline-offset: 2px;
+}
+
+/* El título recibe el foco solo por código (tras "Marcar todas"); con ratón no se marca. */
+.titulo:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* `role="list"` mantiene la semántica en Safari; aquí solo se quitan las viñetas. */
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Iconos del kit (public/iconos-ui) teñidos con el color del texto. */
+.icono {
+  display: inline-block;
+  width: 1.25rem;
+  height: 1.25rem;
+  background: currentColor;
+  mask: var(--icono) center / contain no-repeat;
+}
+
+.icono-alerta {
+  --icono: url('/iconos-ui/circle-alert.svg');
+}

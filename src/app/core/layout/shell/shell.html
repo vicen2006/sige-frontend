@@ -24,9 +24,11 @@
     <span class="colegio truncate border-l border-sige-tinta/15 pl-3 text-sm text-sige-tapa sm:text-base">Colegio Santa Marta</span>
   </span>
 
+  <app-campana class="ml-auto shrink-0" />
+
   <button
     type="button"
-    class="menu-usuario ml-auto inline-flex min-h-11 min-w-0 items-center gap-2 rounded-sm px-2 text-left text-sige-tapa hover:bg-sige-tinta/5"
+    class="menu-usuario inline-flex min-h-11 min-w-0 items-center gap-2 rounded-sm px-2 text-left text-sige-tapa hover:bg-sige-tinta/5"
     [cdkMenuTriggerFor]="menuUsuario"
   >
     @if (persona.hasValue()) {

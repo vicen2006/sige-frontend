@@ -102,6 +102,14 @@ describe('Shell', () => {
     return { el, terminar, abrirMenu, router: TestBed.inject(Router) };
   }
 
+  it('la cabecera tiene la campana antes del menú de usuario', async () => {
+    const { el } = await abrir();
+    const cabecera = el.querySelector('header.cabecera')!;
+    const campana = cabecera.querySelector('app-campana')!;
+    expect(campana).not.toBeNull();
+    expect(campana.nextElementSibling!.classList).toContain('menu-usuario');
+  });
+
   describe('navegación según rol y ancho', () => {
     const barraInferior = (el: HTMLElement) => el.querySelector('nav.barra-inferior');
     const botonCajon = (el: HTMLElement) => el.querySelector<HTMLButtonElement>('button.abrir-cajon');

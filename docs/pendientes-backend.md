@@ -9,6 +9,8 @@ Cosas que el frontend necesita y que el backend aún no ofrece. Se actualiza al 
 - [ ] Participantes en `ConversacionResponse`.
 - [ ] Listado de comunicados y de solicitudes de acceso a conversación.
 - [ ] Notificaciones: entidad de origen y rol destinatario.
+- [ ] Notificaciones: catálogo de valores de `tipoEvento` en el contrato (hoy es `string` libre; sin él, todas usan el mismo icono y texto).
+- [ ] Notificaciones: aclarar en el contrato que `fechaLectura` es nula mientras el estado es `ENVIADA` (hoy figura como `string`).
 - [ ] Calendario: filtro por persona.
 - [ ] **Apoderado/Estudiante:** poder leer su matrícula/curso (p. ej. `GET /matriculas/mis-matriculas` o abrir `matriculas?estudianteId=` con comprobación de propiedad).
 - [ ] Comprobación de propiedad en notas y anotaciones por `estudianteId` para APODERADO/ESTUDIANTE.

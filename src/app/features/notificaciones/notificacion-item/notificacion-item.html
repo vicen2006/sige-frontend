@@ -1,0 +1,46 @@
+@let n = notificacion();
+<div #fila tabindex="-1" class="fila flex items-start gap-3 py-3">
+  <span class="icono icono-campana mt-0.5 shrink-0 text-sige-tinta" aria-hidden="true"></span>
+
+  <div class="min-w-0 flex-1">
+    <p
+      [id]="idContenido"
+      class="contenido text-pretty"
+      [class.font-bold]="noLeida()"
+      [class.line-clamp-3]="compacta()"
+    >
+      @if (noLeida()) {
+        <span class="punto mr-2 inline-block size-2 rounded-xs bg-sige-tinta align-middle" aria-hidden="true"></span>
+        <span class="sr-only">Sin leer: </span>
+      }
+      {{ n.contenido }}
+    </p>
+
+    <!--
+      Fecha y acción en una línea bajo el contenido: a 375 px el texto conserva todo el ancho.
+      El botón mide 44 px pero su margen negativo lo monta sobre el relleno de la fila: leídas y no leídas quedan parejas.
+    -->
+    <div class="mt-1 flex flex-wrap items-center justify-between gap-x-3">
+      <time class="text-sm text-sige-tapa" [attr.datetime]="n.fechaCreacion" [title]="fechaCompleta()">
+        {{ fechaRelativa() }}
+      </time>
+      @if (noLeida()) {
+        <button
+          type="button"
+          class="marcar -my-2 -mr-2 inline-flex min-h-11 items-center rounded-sm px-2 text-sm font-medium text-sige-tinta underline-offset-4 hover:bg-sige-tinta/5 hover:underline"
+          [attr.aria-describedby]="idContenido"
+          (click)="marcarLeida()"
+        >
+          Marcar como leída
+        </button>
+      }
+    </div>
+
+    @if (errorMarcado(); as mensaje) {
+      <p role="alert" class="error mt-1 flex items-start gap-2 text-sm text-sige-rojo-alerta">
+        <span class="icono icono-alerta mt-0.5 shrink-0" aria-hidden="true"></span>
+        <span>{{ mensaje }}</span>
+      </p>
+    }
+  </div>
+</div>

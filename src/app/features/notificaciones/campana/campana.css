@@ -1,0 +1,44 @@
+:host {
+  display: inline-flex;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.campana:focus-visible,
+.ver-todas:focus-visible {
+  outline: 2px solid var(--color-sige-tinta);
+  outline-offset: 2px;
+}
+
+/* Panel flotante: la única sombra del brief es la de menús y diálogos. */
+.panel {
+  max-height: min(32rem, calc(100dvh - 6rem));
+  box-shadow: 0 8px 24px rgb(22 34 63 / 0.14);
+}
+
+/* El panel recibe el foco por código al abrirse; no se marca. */
+.panel:focus {
+  outline: none;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Iconos del kit (public/iconos-ui) teñidos con el color del texto. */
+.icono {
+  display: inline-block;
+  width: 1.5rem;
+  height: 1.5rem;
+  background: currentColor;
+  mask: var(--icono) center / contain no-repeat;
+}
+
+.icono-campana {
+  --icono: url('/iconos-ui/bell.svg');
+}

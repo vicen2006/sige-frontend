@@ -1,0 +1,45 @@
+:host {
+  display: block;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible,
+.fila:focus-visible {
+  outline: 2px solid var(--color-sige-tinta);
+  outline-offset: 2px;
+}
+
+/* La fila recibe el foco solo por código (tras marcar); con ratón no se marca. */
+.fila:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* `contenido` viene del backend tal cual: puede traer palabras largas. */
+.contenido,
+.error {
+  overflow-wrap: anywhere;
+}
+
+/* Iconos del kit (public/iconos-ui) teñidos con el color del texto. */
+.icono {
+  display: inline-block;
+  width: 1.25rem;
+  height: 1.25rem;
+  background: currentColor;
+  mask: var(--icono) center / contain no-repeat;
+}
+
+/* Todas usan la campana mientras no exista un catálogo de `tipoEvento`. */
+.icono-campana {
+  --icono: url('/iconos-ui/bell.svg');
+}
+
+.icono-alerta {
+  width: 1rem;
+  height: 1rem;
+  --icono: url('/iconos-ui/circle-alert.svg');
+}
