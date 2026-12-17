@@ -172,7 +172,8 @@ describe('Campana', () => {
       const { campana } = await crear();
       expect(campana().tagName).toBe('BUTTON');
       expect(campana().getAttribute('type')).toBe('button');
-      expect(campana().getAttribute('aria-controls')).toBe('panel-notificaciones');
+      // Cerrado, el panel no existe: no se apunta a un id ausente.
+      expect(campana().getAttribute('aria-controls')).toBeNull();
       expect(campana().getAttribute('aria-expanded')).toBe('false');
     });
 
@@ -186,6 +187,7 @@ describe('Campana', () => {
       expect(panel()!.getAttribute('role')).toBe('dialog');
       expect(panel()!.querySelector('h2')!.textContent!.trim()).toBe('Notificaciones');
       expect(campana().getAttribute('aria-expanded')).toBe('true');
+      expect(campana().getAttribute('aria-controls')).toBe(panel()!.id);
       expect(document.activeElement).toBe(panel());
 
       campana().click();

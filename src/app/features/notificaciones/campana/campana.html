@@ -16,7 +16,7 @@
     #origen="cdkOverlayOrigin"
     class="campana relative inline-flex size-11 items-center justify-center rounded-sm text-sige-tinta hover:bg-sige-tinta/5"
     [attr.aria-label]="etiqueta()"
-    aria-controls="panel-notificaciones"
+    [attr.aria-controls]="abierto() ? 'panel-notificaciones' : null"
     [attr.aria-expanded]="abierto()"
     (click)="alternar()"
   >
