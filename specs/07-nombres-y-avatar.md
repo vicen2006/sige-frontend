@@ -1,6 +1,6 @@
 # SPEC 07 — Nombres de personas y avatar
 
-> **Estado:** Aprobado
+> **Estado:** Implementar
 > **Depende de:** SPEC 01, SPEC 02, SPEC 05
 > **Fecha:** 2026-11-17
 > **Objetivo:** Mostrar a cada persona por su nombre y su avatar de iniciales, resolviendo los nombres desde los ids que entrega el backend, y usarlo en la cabecera.
@@ -69,18 +69,18 @@ Reglas de los componentes:
 
 ## Criterios de aceptación
 
-- [ ] `ng build` sin errores ni advertencias nuevas y `npm test` pasa todas las pruebas.
-- [ ] Probado contra el backend real: la cabecera muestra el nombre completo y las iniciales de la persona que ingresó.
-- [ ] Dos personas distintas tienen avatares de color distinto, y la misma persona con otro rol conserva el suyo.
-- [ ] Resolver un `estudianteId` muestra el nombre de ese estudiante (cadena de tres llamadas).
-- [ ] Pedir el mismo id muchas veces a la vez hace una sola petición, y la segunda vez no hace ninguna.
-- [ ] Una falla muestra "Persona sin nombre", y un reintento posterior vuelve a pedir el dato.
-- [ ] Al cerrar sesión y entrar con otra persona, no queda ningún nombre de la sesión anterior.
-- [ ] Ni la caché ni la pantalla contienen RUT, correo, teléfono o fecha de nacimiento.
-- [ ] Las iniciales de "María José de la Fuente Rojas" son "MF".
-- [ ] El avatar es decorativo por defecto y no duplica el nombre para un lector de pantalla.
-- [ ] El texto de las iniciales tiene contraste de al menos 5,5:1 sobre cada uno de los ocho colores.
-- [ ] A 375 px de ancho un nombre largo no rompe la cabecera.
+- [X] `ng build` sin errores ni advertencias nuevas y `npm test` pasa todas las pruebas.
+- [X] Probado contra el backend real: la cabecera muestra el nombre completo y las iniciales de la persona que ingresó.
+- [X] Dos personas distintas tienen avatares de color distinto, y la misma persona con otro rol conserva el suyo.
+- [X] Resolver un `estudianteId` muestra el nombre de ese estudiante (cadena de tres llamadas).
+- [X] Pedir el mismo id muchas veces a la vez hace una sola petición, y la segunda vez no hace ninguna.
+- [X] Una falla muestra "Persona sin nombre", y un reintento posterior vuelve a pedir el dato.
+- [X] Al cerrar sesión y entrar con otra persona, no queda ningún nombre de la sesión anterior.
+- [X] Ni la caché ni la pantalla contienen RUT, correo, teléfono o fecha de nacimiento.
+- [X] Las iniciales de "María José de la Fuente Rojas" son "MF".
+- [X] El avatar es decorativo por defecto y no duplica el nombre para un lector de pantalla.
+- [X] El texto de las iniciales tiene contraste de al menos 5,5:1 sobre cada uno de los ocho colores.
+- [X] A 375 px de ancho un nombre largo no rompe la cabecera.
 
 ## Decisiones
 
