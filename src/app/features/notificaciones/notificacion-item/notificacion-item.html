@@ -3,7 +3,13 @@
   <span class="icono icono-campana mt-0.5 shrink-0 text-sige-tinta" aria-hidden="true"></span>
 
   <div class="min-w-0 flex-1">
-    <p [id]="idContenido" class="contenido text-pretty" [class.font-bold]="noLeida()">
+    <p
+      [id]="idContenido"
+      class="contenido text-pretty"
+      [class.font-bold]="noLeida()"
+      [class.line-clamp-3]="compacta()"
+      [attr.title]="compacta() ? n.contenido : null"
+    >
       @if (noLeida()) {
         <span class="punto mr-2 inline-block size-2 rounded-full bg-sige-tinta align-middle" aria-hidden="true"></span>
         <span class="sr-only">Sin leer: </span>

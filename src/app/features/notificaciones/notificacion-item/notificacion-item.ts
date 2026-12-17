@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, viewChild } from '@angular/core';
+import {
+  booleanAttribute,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  viewChild,
+} from '@angular/core';
 import { describirError } from '../../../core/http/mensaje-error';
 import { NotificacionesService } from '../../../core/notificaciones/notificaciones.service';
 import { Notificacion } from '../../../core/notificaciones/notificaciones.models';
@@ -22,6 +31,8 @@ export class NotificacionItem {
   private readonly servicio = inject(NotificacionesService);
 
   readonly notificacion = input.required<Notificacion>();
+  /** En el panel de la campana el contenido se corta a 3 líneas; en la página va completo. */
+  readonly compacta = input(false, { transform: booleanAttribute });
 
   private readonly fila = viewChild.required<ElementRef<HTMLElement>>('fila');
   protected readonly idContenido = `notificacion-contenido-${siguienteId++}`;

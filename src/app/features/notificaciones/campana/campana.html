@@ -10,12 +10,88 @@
 
 @if (esEscritorio()) {
   <button
+    #boton
     type="button"
+    cdkOverlayOrigin
+    #origen="cdkOverlayOrigin"
     class="campana relative inline-flex size-11 items-center justify-center rounded-sm text-sige-tinta hover:bg-sige-tinta/5"
     [attr.aria-label]="etiqueta()"
+    aria-controls="panel-notificaciones"
+    [attr.aria-expanded]="abierto()"
+    (click)="alternar()"
   >
     <ng-container *ngTemplateOutlet="contenido" />
   </button>
+
+  <ng-template
+    cdkConnectedOverlay
+    [cdkConnectedOverlayOrigin]="origen"
+    [cdkConnectedOverlayOpen]="abierto()"
+    [cdkConnectedOverlayPositions]="posiciones"
+    [cdkConnectedOverlayDisableClose]="true"
+    [cdkConnectedOverlayViewportMargin]="16"
+    (attach)="alAbrir()"
+    (detach)="alCerrar()"
+    (overlayOutsideClick)="cerrar()"
+    (overlayKeydown)="alPresionarTecla($event)"
+  >
+    <div
+      #panel
+      id="panel-notificaciones"
+      role="dialog"
+      aria-labelledby="titulo-panel-notificaciones"
+      tabindex="-1"
+      class="panel grid w-96 max-w-[calc(100vw-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] rounded-lg border border-sige-tinta/20 bg-sige-blanco text-sige-tapa"
+      (focusout)="alSalirDelPanel($event)"
+    >
+      <h2 id="titulo-panel-notificaciones" class="border-b border-sige-tinta/15 px-4 py-3 font-titulo text-lg font-semibold">
+        Notificaciones
+      </h2>
+
+      <div class="cuerpo overflow-y-auto">
+        @switch (servicio.estado()) {
+          @case ('error') {
+            <app-estado-error
+              [error]="servicio.error()"
+              titulo="No pudimos cargar tus notificaciones"
+              (reintentar)="servicio.cargar()"
+            />
+          }
+          @case ('listo') {
+            @if (servicio.recientes().length === 0) {
+              <app-estado-vacio
+                titulo="No tienes notificaciones nuevas"
+                mensaje="Cuando haya novedades de tus cursos, las verás aquí."
+              />
+            } @else {
+              <ul aria-label="Notificaciones recientes">
+                @for (n of servicio.recientes(); track n.id) {
+                  <li class="border-b border-sige-tinta/15 px-4 last:border-b-0">
+                    <app-notificacion-item [notificacion]="n" compacta />
+                  </li>
+                }
+              </ul>
+            }
+          }
+          @default {
+            <div class="px-4 py-3">
+              <app-estado-carga [filas]="3" etiqueta="Cargando notificaciones…" />
+            </div>
+          }
+        }
+      </div>
+
+      <div class="border-t border-sige-tinta/15 px-4 py-2">
+        <a
+          routerLink="/notificaciones"
+          class="ver-todas inline-flex min-h-11 items-center rounded-sm px-2 font-medium text-sige-tinta underline-offset-4 hover:underline"
+          (click)="cerrar(false)"
+        >
+          Ver todas
+        </a>
+      </div>
+    </div>
+  </ng-template>
 } @else {
   <a
     routerLink="/notificaciones"
