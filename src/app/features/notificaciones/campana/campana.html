@@ -2,7 +2,7 @@
   <span class="icono icono-campana" aria-hidden="true"></span>
   @if (sinLeer() > 0) {
     <span
-      class="contador absolute top-1 right-0.5 min-w-5 rounded-full bg-sige-tinta px-1 text-center text-xs leading-5 font-bold text-sige-blanco"
+      class="contador absolute top-0.5 right-0 min-w-5 rounded-sm bg-sige-tinta px-1 text-center text-xs leading-5 font-bold tabular-nums text-sige-blanco ring-2 ring-sige-blanco"
       aria-hidden="true"
     >{{ contador() }}</span>
   }
@@ -64,7 +64,7 @@
                 mensaje="Cuando haya novedades de tus cursos, las verás aquí."
               />
             } @else {
-              <ul aria-label="Notificaciones recientes">
+              <ul role="list" aria-label="Notificaciones recientes">
                 @for (n of servicio.recientes(); track n.id) {
                   <li class="border-b border-sige-tinta/15 px-4 last:border-b-0">
                     <app-notificacion-item [notificacion]="n" compacta />

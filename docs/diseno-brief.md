@@ -36,7 +36,7 @@
 - Frases cortas y concretas; sin tecnicismos ni "Exception" ni códigos HTTP a la vista.
 - Los errores dicen qué pasó y qué hacer ("No pudimos guardar la nota. Revisa tu conexión e inténtalo de nuevo").
 - Los estados vacíos explican el siguiente paso. Las confirmaciones destructivas nombran lo que se va a perder.
-- Fechas en formato chileno (dd-mm-aaaa) y notas con coma decimal (5,8).
+- Fechas en formato chileno (dd-mm-aaaa) y notas con coma decimal (5,8). Excepción: en listas de actividad (notificaciones) se usa fecha relativa ("hace 2 horas", "ayer") y, desde 7 días, día y mes con palabras ("3 de diciembre", con año si no es el actual), según SPEC 08.
 
 ## Referencias (3 sitios o apps que te gusten, y por qué)
 1. **Things 3 (Cultured Code):** calma visual, mucho aire y una sola acción principal por pantalla; guía para Apoderado y Estudiante en celular.

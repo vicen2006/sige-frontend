@@ -239,6 +239,7 @@ describe('Campana', () => {
       campana().click();
       await estable();
 
+      expect(panel()!.querySelector('ul')!.getAttribute('role')).toBe('list');
       const filas = panel()!.querySelectorAll('ul > li app-notificacion-item');
       expect(filas).toHaveLength(5);
       expect(filas[0].querySelector('.contenido')!.textContent).toContain('Notificación 8');

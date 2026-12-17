@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  OnInit,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { NotificacionesService } from '../../../core/notificaciones/notificaciones.service';
 import { EstadoCarga } from '../../../shared/estado-carga/estado-carga';
 import { EstadoError } from '../../../shared/estado-error/estado-error';
@@ -15,10 +24,21 @@ import { NotificacionItem } from '../notificacion-item/notificacion-item';
 })
 export class PaginaNotificaciones implements OnInit {
   protected readonly servicio = inject(NotificacionesService);
+  private readonly titulo = viewChild.required<ElementRef<HTMLHeadingElement>>('titulo');
 
   protected readonly marcandoTodas = signal(false);
-  /** Cuántas fallaron en el último "Marcar todas"; 0 = sin aviso. */
-  protected readonly fallidas = signal(0);
+  /** Ids que fallaron en el último "Marcar todas". */
+  private readonly idsFallidos = signal<ReadonlySet<number>>(new Set());
+
+  /**
+   * Las que fallaron y siguen sin leer: si la persona las marca una a una (o el refresco las trae leídas),
+   * el aviso baja o desaparece solo. 0 = sin aviso.
+   */
+  protected readonly fallidas = computed(() => {
+    if (this.marcandoTodas()) return 0;
+    const ids = this.idsFallidos();
+    return this.servicio.notificaciones().filter((n) => ids.has(n.id) && n.estado === 'ENVIADA').length;
+  });
 
   protected readonly avisoFallidas = computed(() => {
     const n = this.fallidas();
@@ -33,10 +53,16 @@ export class PaginaNotificaciones implements OnInit {
 
   protected async marcarTodas(): Promise<void> {
     if (this.marcandoTodas()) return;
+    const intentados = new Set(this.servicio.notificaciones().filter((n) => n.estado === 'ENVIADA').map((n) => n.id));
     this.marcandoTodas.set(true);
-    this.fallidas.set(0);
+    this.idsFallidos.set(new Set());
+    // El marcado es optimista: el botón pulsado desaparece al instante. El foco pasa al título
+    // para no caer al inicio de la página.
+    this.titulo().nativeElement.focus();
     try {
-      this.fallidas.set(await this.servicio.marcarTodas());
+      const cantidad = await this.servicio.marcarTodas();
+      // Las que siguen ENVIADA entre las intentadas son las que fallaron (el servicio las revierte).
+      this.idsFallidos.set(cantidad > 0 ? intentados : new Set());
     } finally {
       this.marcandoTodas.set(false);
     }

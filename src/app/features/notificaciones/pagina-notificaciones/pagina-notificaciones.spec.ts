@@ -119,6 +119,11 @@ describe('PaginaNotificaciones', () => {
       ]);
     });
 
+    it('la lista conserva su rol aunque no tenga viñetas', () => {
+      listo([notificacion(1)]);
+      expect(crear().el.querySelector('ul')!.getAttribute('role')).toBe('list');
+    });
+
     it('conserva los elementos de las filas al refrescar (sin parpadeo)', () => {
       listo([notificacion(1), notificacion(2)]);
       const { fixture, el } = crear();
@@ -175,6 +180,52 @@ describe('PaginaNotificaciones', () => {
       el.querySelector<HTMLButtonElement>('button.reintentar-todas')!.click();
       expect(servicio.marcarTodas).toHaveBeenCalledTimes(2);
       await fixture.whenStable();
+      fixture.detectChanges();
+      expect(aviso()).toBeNull();
+    });
+
+    it('al pulsarlo, el foco pasa al título y no se pierde cuando el botón desaparece', async () => {
+      listo([notificacion(1)]);
+      servicio.marcarTodas.mockImplementation(async () => {
+        servicio.notificaciones.set([notificacion(1, 'LEIDA')]);
+        return 0;
+      });
+      const { fixture, el, botonTodas } = crear();
+
+      botonTodas()!.focus();
+      botonTodas()!.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(botonTodas()).toBeNull();
+      expect(document.activeElement).toBe(el.querySelector('h1'));
+    });
+
+    it('Reintentar también deja el foco en el título', async () => {
+      listo([notificacion(1)]);
+      servicio.marcarTodas.mockResolvedValueOnce(1).mockResolvedValueOnce(0);
+      const { fixture, el, botonTodas } = crear();
+      botonTodas()!.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      el.querySelector<HTMLButtonElement>('button.reintentar-todas')!.click();
+      expect(document.activeElement).toBe(el.querySelector('h1'));
+    });
+
+    it('el aviso baja y desaparece si las fallidas se marcan una a una', async () => {
+      listo([notificacion(1), notificacion(2)]);
+      servicio.marcarTodas.mockResolvedValue(2);
+      const { fixture, botonTodas, aviso } = crear();
+      botonTodas()!.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(aviso()!.textContent).toContain('No pudimos marcar 2 notificaciones.');
+
+      servicio.notificaciones.set([notificacion(1, 'LEIDA'), notificacion(2)]);
+      fixture.detectChanges();
+      expect(aviso()!.textContent).toContain('No pudimos marcar 1 notificación.');
+
+      servicio.notificaciones.set([notificacion(1, 'LEIDA'), notificacion(2, 'LEIDA')]);
       fixture.detectChanges();
       expect(aviso()).toBeNull();
     });
