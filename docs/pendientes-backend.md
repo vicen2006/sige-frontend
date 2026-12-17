@@ -12,6 +12,8 @@ Cosas que el frontend necesita y que el backend aún no ofrece. Se actualiza al 
 - [ ] Notificaciones: catálogo de valores de `tipoEvento` en el contrato (hoy es `string` libre; sin él, todas usan el mismo icono y texto).
 - [ ] Notificaciones: aclarar en el contrato que `fechaLectura` es nula mientras el estado es `ENVIADA` (hoy figura como `string`).
 - [ ] Calendario: filtro por persona.
+- [ ] Anotaciones: documentar en el contrato que `GET /api/anotaciones/anotaciones` ordena por `fechaCreacion` descendente (el backend ya lo hace).
+- [ ] Listado o búsqueda de estudiantes (por curso o por nombre), para filtrar anotaciones por estudiante sin partir desde una anotación.
 - [ ] **Apoderado/Estudiante:** poder leer su matrícula/curso (p. ej. `GET /matriculas/mis-matriculas` o abrir `matriculas?estudianteId=` con comprobación de propiedad).
 - [ ] Comprobación de propiedad en notas y anotaciones por `estudianteId` para APODERADO/ESTUDIANTE.
 - [ ] Tomar el actor (`personaRolId`) desde el token en vez del body (ya existen los headers `X-Persona-*`); empezar por `modificadorPersonaRolId` de anotaciones.
