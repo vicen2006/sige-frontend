@@ -1,6 +1,6 @@
 # SPEC 07 — Nombres de personas y avatar
 
-> **Estado:** Implementar
+> **Estado:** Implementado
 > **Depende de:** SPEC 01, SPEC 02, SPEC 05
 > **Fecha:** 2026-11-17
 > **Objetivo:** Mostrar a cada persona por su nombre y su avatar de iniciales, resolviendo los nombres desde los ids que entrega el backend, y usarlo en la cabecera.
