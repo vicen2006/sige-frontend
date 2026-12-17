@@ -1,6 +1,6 @@
 # SPEC 08 — Notificaciones
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 01, SPEC 02, SPEC 05, SPEC 06
 > **Fecha:** 2026-12-17
 > **Objetivo:** Que cualquier persona con sesión vea sus notificaciones desde una campana en la cabecera y en `/notificaciones`, y pueda marcarlas como leídas.
@@ -103,21 +103,21 @@ Textos de estados:
 
 ## Criterios de aceptación
 
-- [ ] `ng build` sin errores ni advertencias nuevas y `npm test` pasa todas las pruebas.
-- [ ] Probado contra el backend real con una persona que tiene notificaciones: la lista y el contador coinciden con las `ENVIADA` del backend.
-- [ ] Marcar una como leída baja el contador al instante, desde el panel y desde `/notificaciones`.
-- [ ] Con el backend apagado, marcar una como leída la devuelve a "sin leer" y muestra el error junto a la fila.
-- [ ] **Marcar todas como leídas** deja el contador en 0 y nunca tiene más de 3 peticiones a la vez (pestaña Red).
-- [ ] Con la pestaña visible se refresca cada 60 segundos; con la pestaña oculta no hay peticiones.
-- [ ] El refresco no hace parpadear la lista ni mueve el desplazamiento de la página.
-- [ ] Un fallo del refresco no muestra aviso y conserva la lista.
-- [ ] Las no leídas se distinguen sin color (negrita y texto "Sin leer").
-- [ ] Un lector de pantalla anuncia la campana como "Notificaciones, 3 sin leer".
-- [ ] En escritorio el panel se abre y se cierra con teclado, Escape lo cierra y el foco vuelve a la campana.
-- [ ] En móvil la campana lleva a `/notificaciones`.
-- [ ] Al cerrar sesión y entrar con otra persona no queda ninguna notificación de la anterior.
-- [ ] Sin notificaciones se ve el estado vacío; con error de carga se ve el mensaje y **Reintentar**.
-- [ ] A 375 px no hay desplazamiento horizontal y los botones miden al menos 44 px de alto.
+- [X] `ng build` sin errores ni advertencias nuevas y `npm test` pasa todas las pruebas.
+- [X] Probado contra el backend real con una persona que tiene notificaciones: la lista y el contador coinciden con las `ENVIADA` del backend.
+- [X] Marcar una como leída baja el contador al instante, desde el panel y desde `/notificaciones`.
+- [X] Con el backend apagado, marcar una como leída la devuelve a "sin leer" y muestra el error junto a la fila.
+- [X] **Marcar todas como leídas** deja el contador en 0 y nunca tiene más de 3 peticiones a la vez (pestaña Red).
+- [X] Con la pestaña visible se refresca cada 60 segundos; con la pestaña oculta no hay peticiones.
+- [X] El refresco no hace parpadear la lista ni mueve el desplazamiento de la página.
+- [X] Un fallo del refresco no muestra aviso y conserva la lista.
+- [X] Las no leídas se distinguen sin color (negrita y texto "Sin leer").
+- [X] Un lector de pantalla anuncia la campana como "Notificaciones, 3 sin leer".
+- [X] En escritorio el panel se abre y se cierra con teclado, Escape lo cierra y el foco vuelve a la campana.
+- [X] En móvil la campana lleva a `/notificaciones`.
+- [X] Al cerrar sesión y entrar con otra persona no queda ninguna notificación de la anterior.
+- [X] Sin notificaciones se ve el estado vacío; con error de carga se ve el mensaje y **Reintentar**.
+- [X] A 375 px no hay desplazamiento horizontal y los botones miden al menos 44 px de alto.
 
 ## Decisiones
 
