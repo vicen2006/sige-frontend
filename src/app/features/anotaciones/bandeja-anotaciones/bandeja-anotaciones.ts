@@ -16,19 +16,16 @@ import { ActivatedRoute, Params, Router } from '@angular/router';
 import { map } from 'rxjs';
 import { FiltrosAnotaciones } from '../../../core/anotaciones/anotaciones.models';
 import { AnotacionesService } from '../../../core/anotaciones/anotaciones.service';
+import { AuthService } from '../../../core/auth/sesion/auth.service';
+import { Pantalla } from '../../../core/layout/pantalla';
 import { EstadoCarga } from '../../../shared/estado-carga/estado-carga';
 import { EstadoError } from '../../../shared/estado-error/estado-error';
 import { EstadoVacio } from '../../../shared/estado-vacio/estado-vacio';
 import { Paginacion } from '../../../shared/paginacion/paginacion';
 import { PersonaNombre } from '../../../shared/persona-nombre/persona-nombre';
-import {
-  esGravedadAlta,
-  ETIQUETA_CATEGORIA,
-  ETIQUETA_ESTADO,
-  ETIQUETA_GRAVEDAD,
-  formatearFechaHora,
-} from '../anotaciones.formato';
+import { ETIQUETA_CATEGORIA, formatearFechaHora } from '../anotaciones.formato';
 import { DetalleAnotacion } from '../detalle-anotacion/detalle-anotacion';
+import { EtiquetaEstado, EtiquetaGravedad } from '../etiquetas-anotacion';
 import { BarraFiltros } from '../filtros-anotaciones/filtros-anotaciones';
 import { aQueryParams, hayFiltros, leerFiltros, rangoDeFechasInvalido, TAMANOS_PAGINA } from '../filtros-url';
 
@@ -44,7 +41,17 @@ const MAXIMO_FILAS_ESQUELETO = 10;
 /** Todas las anotaciones del establecimiento (INSPECTOR y DIRECTIVO), en solo lectura. La vista vive en la URL. */
 @Component({
   selector: 'app-bandeja-anotaciones',
-  imports: [BarraFiltros, DetalleAnotacion, EstadoCarga, EstadoError, EstadoVacio, Paginacion, PersonaNombre],
+  imports: [
+    BarraFiltros,
+    DetalleAnotacion,
+    EstadoCarga,
+    EstadoError,
+    EstadoVacio,
+    EtiquetaEstado,
+    EtiquetaGravedad,
+    Paginacion,
+    PersonaNombre,
+  ],
   templateUrl: './bandeja-anotaciones.html',
   styleUrl: './bandeja-anotaciones.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,9 +60,15 @@ export class BandejaAnotaciones {
   private readonly servicio = inject(AnotacionesService);
   private readonly ruta = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly titulo = viewChild.required<ElementRef<HTMLHeadingElement>>('titulo');
+
+  /** Escritorio: tabla. Móvil: lista de filas apiladas. */
+  protected readonly esEscritorio = inject(Pantalla).esEscritorio;
+  /** Densidad del brief: compacta para Directivo, intermedia para Inspector. */
+  protected readonly compacta = computed(() => this.auth.rolActivo()?.rol === 'DIRECTIVO');
 
   private readonly vista = toSignal(this.ruta.queryParamMap.pipe(map(leerFiltros)), { requireSync: true });
 
@@ -104,9 +117,6 @@ export class BandejaAnotaciones {
 
   protected readonly tamanos = TAMANOS_PAGINA;
   protected readonly categoria = ETIQUETA_CATEGORIA;
-  protected readonly gravedad = ETIQUETA_GRAVEDAD;
-  protected readonly estado = ETIQUETA_ESTADO;
-  protected readonly esGravedadAlta = esGravedadAlta;
   protected readonly formatearFecha = formatearFechaHora;
 
   constructor() {
@@ -159,7 +169,7 @@ export class BandejaAnotaciones {
     afterNextRender(
       () => {
         const destino =
-          fila === null ? null : this.host.nativeElement.querySelector<HTMLElement>(`tr[data-anotacion="${fila}"]`);
+          fila === null ? null : this.host.nativeElement.querySelector<HTMLElement>(`[data-anotacion="${fila}"]`);
         (destino ?? this.titulo().nativeElement).focus();
       },
       { injector: this.injector },

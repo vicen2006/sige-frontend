@@ -29,21 +29,11 @@ button:focus-visible {
   overflow-wrap: anywhere;
 }
 
-/* Iconos del kit (public/iconos-ui) teñidos con el color del texto. */
-.icono {
-  display: inline-block;
-  width: 1rem;
-  height: 1rem;
-  background: currentColor;
-  mask: var(--icono) center / contain no-repeat;
-}
-
-.icono-alerta {
-  --icono: url('/iconos-ui/triangle-alert.svg');
-}
-
+/* Icono del kit (public/iconos-ui) teñido con el color del texto. */
 .icono-cerrar {
+  display: inline-block;
   width: 1.25rem;
   height: 1.25rem;
-  --icono: url('/iconos-ui/x.svg');
+  background: currentColor;
+  mask: url('/iconos-ui/x.svg') center / contain no-repeat;
 }

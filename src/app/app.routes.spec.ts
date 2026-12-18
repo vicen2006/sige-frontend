@@ -150,9 +150,22 @@ describe('rutas de la aplicación', () => {
       const el = harness.fixture.nativeElement as HTMLElement;
       el.querySelector<HTMLAnchorElement>('a')!.focus();
 
-      await harness.navigateByUrl('/docente?otra=1');
+      await harness.navigateByUrl('/notificaciones');
       TestBed.tick();
       expect(document.activeElement).toBe(el.querySelector('main#contenido'));
+    });
+
+    it('si solo cambian los query params, el foco no se mueve a main', async () => {
+      localStorage.setItem('sige:sesion:v1', crearToken());
+      TestBed.inject(AuthService).restaurar();
+      const harness = await RouterTestingHarness.create('/docente');
+      const el = harness.fixture.nativeElement as HTMLElement;
+      const enlace = el.querySelector<HTMLAnchorElement>('a')!;
+      enlace.focus();
+
+      await harness.navigateByUrl('/docente?otra=1');
+      TestBed.tick();
+      expect(document.activeElement).toBe(enlace);
     });
   });
 

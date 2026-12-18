@@ -1,8 +1,9 @@
 <form [formGroup]="formulario" class="filtros" aria-label="Filtros de anotaciones" (submit)="$event.preventDefault()">
-  <div class="flex flex-wrap items-start gap-x-4 gap-y-3">
+  <!-- Móvil: dos columnas a todo el ancho; escritorio: una fila de campos a su medida. -->
+  <div class="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-start sm:gap-x-4">
     <div class="campo flex flex-col gap-1">
       <label [for]="id + '-estado'" class="text-sm font-medium">Estado</label>
-      <select [id]="id + '-estado'" formControlName="estado" class="control estado min-h-11 rounded-sm border border-sige-tapa/60 bg-sige-blanco px-2">
+      <select [id]="id + '-estado'" formControlName="estado" class="control w-full sm:w-auto estado min-h-11 rounded-sm border border-sige-tapa/60 bg-sige-blanco px-2">
         <option value="VIGENTE">Vigentes</option>
         <option value="ANULADA">Anuladas</option>
         <option value="TODAS">Todas</option>
@@ -14,7 +15,7 @@
       <select
         [id]="id + '-categoria'"
         formControlName="categoria"
-        class="control categoria min-h-11 rounded-sm border border-sige-tapa/60 bg-sige-blanco px-2"
+        class="control w-full sm:w-auto categoria min-h-11 rounded-sm border border-sige-tapa/60 bg-sige-blanco px-2"
       >
         <option [ngValue]="null">Todas</option>
         @for (opcion of categorias; track opcion[0]) {
@@ -23,12 +24,12 @@
       </select>
     </div>
 
-    <div class="campo flex flex-col gap-1">
+    <div class="campo col-span-2 flex flex-col gap-1">
       <label [for]="id + '-gravedad'" class="text-sm font-medium">Gravedad</label>
       <select
         [id]="id + '-gravedad'"
         formControlName="gravedad"
-        class="control gravedad min-h-11 rounded-sm border border-sige-tapa/60 bg-sige-blanco px-2"
+        class="control w-full sm:w-auto gravedad min-h-11 rounded-sm border border-sige-tapa/60 bg-sige-blanco px-2"
         [attr.aria-describedby]="gravedadNoAplica() ? id + '-gravedad-nota' : null"
       >
         <option [ngValue]="null">Todas</option>
@@ -47,7 +48,7 @@
         [id]="id + '-desde'"
         type="date"
         formControlName="desde"
-        class="control desde min-h-11 rounded-sm border border-sige-tapa/60 bg-sige-blanco px-2"
+        class="control w-full sm:w-auto desde min-h-11 rounded-sm border border-sige-tapa/60 bg-sige-blanco px-2"
         [attr.aria-invalid]="rangoInvalido()"
         [attr.aria-describedby]="rangoInvalido() ? id + '-rango' : null"
       />
@@ -59,7 +60,7 @@
         [id]="id + '-hasta'"
         type="date"
         formControlName="hasta"
-        class="control hasta min-h-11 rounded-sm border border-sige-tapa/60 bg-sige-blanco px-2"
+        class="control w-full sm:w-auto hasta min-h-11 rounded-sm border border-sige-tapa/60 bg-sige-blanco px-2"
         [attr.aria-invalid]="rangoInvalido()"
         [attr.aria-describedby]="rangoInvalido() ? id + '-rango' : null"
       />
@@ -91,7 +92,7 @@
       @if (hayFiltros()) {
         <button
           type="button"
-          class="limpiar inline-flex min-h-11 items-center rounded-sm px-2 font-medium text-sige-tinta underline-offset-4 hover:bg-sige-tinta/5 hover:underline"
+          class="limpiar -ml-2 inline-flex min-h-11 items-center rounded-sm px-2 font-medium text-sige-tinta underline-offset-4 hover:bg-sige-tinta/5 hover:underline"
           (click)="limpiar.emit()"
         >
           Limpiar filtros

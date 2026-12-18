@@ -15,7 +15,7 @@
         class="cerrar -mr-2 inline-flex min-h-11 items-center gap-1.5 rounded-sm px-3 font-medium text-sige-tinta hover:bg-sige-tinta/5"
         (click)="cerrar.emit()"
       >
-        <span class="icono icono-cerrar" aria-hidden="true"></span>
+        <span class="icono-cerrar" aria-hidden="true"></span>
         Cerrar
       </button>
     </div>
@@ -33,30 +33,10 @@
           <dd class="categoria">{{ categoria[a.categoria] }}</dd>
 
           <dt class="text-sm font-semibold">Gravedad</dt>
-          <dd class="gravedad">
-            @if (a.gravedad; as g) {
-              <span class="inline-flex items-center gap-1.5" [class.text-sige-rojo-alerta]="esGravedadAlta(g)">
-                @if (esGravedadAlta(g)) {
-                  <span class="icono icono-alerta shrink-0" aria-hidden="true"></span>
-                }
-                {{ gravedad[g] }}
-              </span>
-            } @else {
-              <span aria-hidden="true">—</span>
-              <span class="sr-only">No aplica</span>
-            }
-          </dd>
+          <dd class="gravedad"><app-gravedad-anotacion [gravedad]="a.gravedad" /></dd>
 
           <dt class="text-sm font-semibold">Estado</dt>
-          <dd class="estado">
-            @if (a.estado === 'ANULADA') {
-              <span class="etiqueta-anulada rounded-sm border border-sige-tapa/60 px-1.5 py-0.5 text-sm">
-                {{ estado[a.estado] }}
-              </span>
-            } @else {
-              {{ estado[a.estado] }}
-            }
-          </dd>
+          <dd class="estado"><app-estado-anotacion [estado]="a.estado" /></dd>
 
           <dt class="text-sm font-semibold">Fecha</dt>
           <dd class="fecha">

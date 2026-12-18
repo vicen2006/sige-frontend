@@ -31,13 +31,8 @@ import { AnotacionesService } from '../../../core/anotaciones/anotaciones.servic
 import { EstadoCarga } from '../../../shared/estado-carga/estado-carga';
 import { EstadoError } from '../../../shared/estado-error/estado-error';
 import { PersonaNombre } from '../../../shared/persona-nombre/persona-nombre';
-import {
-  esGravedadAlta,
-  ETIQUETA_CATEGORIA,
-  ETIQUETA_ESTADO,
-  ETIQUETA_GRAVEDAD,
-  formatearFechaHora,
-} from '../anotaciones.formato';
+import { ETIQUETA_CATEGORIA, formatearFechaHora } from '../anotaciones.formato';
+import { EtiquetaEstado, EtiquetaGravedad } from '../etiquetas-anotacion';
 
 let siguienteId = 0;
 
@@ -50,7 +45,7 @@ let siguienteId = 0;
  */
 @Component({
   selector: 'app-detalle-anotacion',
-  imports: [CdkTrapFocus, EstadoCarga, EstadoError, PersonaNombre],
+  imports: [CdkTrapFocus, EstadoCarga, EstadoError, EtiquetaEstado, EtiquetaGravedad, PersonaNombre],
   templateUrl: './detalle-anotacion.html',
   styleUrl: './detalle-anotacion.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -93,9 +88,6 @@ export class DetalleAnotacion {
   });
 
   protected readonly categoria = ETIQUETA_CATEGORIA;
-  protected readonly gravedad = ETIQUETA_GRAVEDAD;
-  protected readonly estado = ETIQUETA_ESTADO;
-  protected readonly esGravedadAlta = esGravedadAlta;
   protected readonly formatearFecha = formatearFechaHora;
 
   constructor() {

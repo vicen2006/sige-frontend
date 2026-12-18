@@ -2,12 +2,15 @@ import { Location } from '@angular/common';
 import { provideLocationMocks } from '@angular/common/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NavigationEnd, provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { filter, firstValueFrom, last, of, take } from 'rxjs';
 import { Anotacion } from '../../../core/anotaciones/anotaciones.models';
 import { Pagina } from '../../../core/http/pagina';
+import { AuthService } from '../../../core/auth/sesion/auth.service';
+import { Pantalla } from '../../../core/layout/pantalla';
 import { NombrePersona } from '../../../core/personas/personas.models';
 import { PersonasService } from '../../../core/personas/personas.service';
 import { BandejaAnotaciones } from './bandeja-anotaciones';
@@ -42,7 +45,10 @@ describe('BandejaAnotaciones', () => {
   let http: HttpTestingController;
   let personas: { porPersonaId: ReturnType<typeof vi.fn>; porPersonaRolId: ReturnType<typeof vi.fn>; porEstudianteId: ReturnType<typeof vi.fn> };
 
+  const esEscritorio = signal(true);
+
   beforeEach(() => {
+    esEscritorio.set(true);
     personas = {
       porPersonaId: vi.fn((id: number) => of(nombre(id, 'Ana Pérez'))),
       porPersonaRolId: vi.fn(() => of(nombre(4, 'Luis Soto'))),
@@ -56,6 +62,7 @@ describe('BandejaAnotaciones', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: PersonasService, useValue: personas },
+        { provide: Pantalla, useValue: { esEscritorio: esEscritorio.asReadonly() } },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -544,6 +551,62 @@ describe('BandejaAnotaciones', () => {
       expect(url()).toBe('/anotaciones?estudiante=30');
       expect(panel()).toBeNull();
       expect(peticion().request.params.get('estudianteId')).toBe('30');
+    });
+  });
+
+  describe('móvil', () => {
+    beforeEach(() => esEscritorio.set(false));
+
+    it('muestra una lista de tarjetas en vez de la tabla, en el orden del backend', async () => {
+      const { harness, el } = await abrir();
+      await responder(harness, pagina([anotacion(2, { gravedad: 'GRAVE' }), anotacion(1, { categoria: 'POSITIVA', gravedad: null })]));
+
+      expect(el.querySelector('table')).toBeNull();
+      const tarjetas = el.querySelectorAll<HTMLElement>('ul[role="list"] > li.tarjeta');
+      expect(Array.from(tarjetas, (t) => t.dataset['anotacion'])).toEqual(['2', '1']);
+      expect(tarjetas[0].querySelector('.estudiante')!.textContent).toContain('Sofía Rojas');
+      expect(tarjetas[0].querySelector('.autor')!.textContent).toContain('Registrada por');
+      expect(tarjetas[0].querySelector('.gravedad .icono-alerta')).not.toBeNull();
+      expect(tarjetas[1].querySelector('.categoria')!.textContent!.trim()).toBe('Positiva');
+      // Sin gravedad, la tarjeta no muestra el "—" de la tabla.
+      expect(tarjetas[1].querySelector('.gravedad')).toBeNull();
+    });
+
+    it('la tarjeta abre el panel con Enter y la acción mide 44 px', async () => {
+      const { harness, el } = await abrir();
+      await responder(harness, pagina([anotacion(1)]));
+      const tarjeta = el.querySelector<HTMLElement>('li.tarjeta')!;
+      expect(tarjeta.tabIndex).toBe(0);
+      expect(tarjeta.querySelector('button.ver-estudiante')!.classList).toContain('min-h-11');
+
+      await tras(harness, () => tarjeta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+      expect(TestBed.inject(Router).url).toBe('/anotaciones?anotacion=1');
+    });
+  });
+
+  describe('densidad', () => {
+    afterEach(() => TestBed.inject(AuthService).cerrarSesion());
+
+    function iniciar(rol: string): void {
+      const base64Url = (texto: string) =>
+        btoa(texto).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      const payload = { sub: '12', usuario: 'ana', exp: Math.floor(Date.now() / 1000) + 3600, roles: [{ personaRolId: 3, rol }] };
+      localStorage.setItem('sige:sesion:v1', `${base64Url('{"alg":"HS256"}')}.${base64Url(JSON.stringify(payload))}.firma`);
+      TestBed.inject(AuthService).restaurar();
+    }
+
+    it('Directivo ve la tabla compacta', async () => {
+      iniciar('DIRECTIVO');
+      const { harness, el } = await abrir();
+      await responder(harness, pagina([anotacion(1)]));
+      expect(el.querySelector('table')!.classList).toContain('compacta');
+    });
+
+    it('Inspector ve la tabla intermedia', async () => {
+      iniciar('INSPECTOR');
+      const { harness, el } = await abrir();
+      await responder(harness, pagina([anotacion(1)]));
+      expect(el.querySelector('table')!.classList).not.toContain('compacta');
     });
   });
 
