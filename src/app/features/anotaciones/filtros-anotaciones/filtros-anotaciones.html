@@ -1,0 +1,102 @@
+<form [formGroup]="formulario" class="filtros" aria-label="Filtros de anotaciones" (submit)="$event.preventDefault()">
+  <div class="flex flex-wrap items-start gap-x-4 gap-y-3">
+    <div class="campo flex flex-col gap-1">
+      <label [for]="id + '-estado'" class="text-sm font-medium">Estado</label>
+      <select [id]="id + '-estado'" formControlName="estado" class="control estado min-h-11 rounded-sm border border-sige-tapa/60 bg-sige-blanco px-2">
+        <option value="VIGENTE">Vigentes</option>
+        <option value="ANULADA">Anuladas</option>
+        <option value="TODAS">Todas</option>
+      </select>
+    </div>
+
+    <div class="campo flex flex-col gap-1">
+      <label [for]="id + '-categoria'" class="text-sm font-medium">Categoría</label>
+      <select
+        [id]="id + '-categoria'"
+        formControlName="categoria"
+        class="control categoria min-h-11 rounded-sm border border-sige-tapa/60 bg-sige-blanco px-2"
+      >
+        <option [ngValue]="null">Todas</option>
+        @for (opcion of categorias; track opcion[0]) {
+          <option [ngValue]="opcion[0]">{{ opcion[1] }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="campo flex flex-col gap-1">
+      <label [for]="id + '-gravedad'" class="text-sm font-medium">Gravedad</label>
+      <select
+        [id]="id + '-gravedad'"
+        formControlName="gravedad"
+        class="control gravedad min-h-11 rounded-sm border border-sige-tapa/60 bg-sige-blanco px-2"
+        [attr.aria-describedby]="gravedadNoAplica() ? id + '-gravedad-nota' : null"
+      >
+        <option [ngValue]="null">Todas</option>
+        @for (opcion of gravedades; track opcion[0]) {
+          <option [ngValue]="opcion[0]">{{ opcion[1] }}</option>
+        }
+      </select>
+      @if (gravedadNoAplica()) {
+        <p [id]="id + '-gravedad-nota'" class="nota-gravedad text-sm">Solo aplica a anotaciones negativas</p>
+      }
+    </div>
+
+    <div class="campo flex flex-col gap-1">
+      <label [for]="id + '-desde'" class="text-sm font-medium">Desde</label>
+      <input
+        [id]="id + '-desde'"
+        type="date"
+        formControlName="desde"
+        class="control desde min-h-11 rounded-sm border border-sige-tapa/60 bg-sige-blanco px-2"
+        [attr.aria-invalid]="rangoInvalido()"
+        [attr.aria-describedby]="rangoInvalido() ? id + '-rango' : null"
+      />
+    </div>
+
+    <div class="campo flex flex-col gap-1">
+      <label [for]="id + '-hasta'" class="text-sm font-medium">Hasta</label>
+      <input
+        [id]="id + '-hasta'"
+        type="date"
+        formControlName="hasta"
+        class="control hasta min-h-11 rounded-sm border border-sige-tapa/60 bg-sige-blanco px-2"
+        [attr.aria-invalid]="rangoInvalido()"
+        [attr.aria-describedby]="rangoInvalido() ? id + '-rango' : null"
+      />
+      @if (rangoInvalido()) {
+        <p [id]="id + '-rango'" role="alert" class="error-rango flex items-start gap-1.5 text-sm text-sige-rojo-alerta">
+          <span class="icono icono-alerta mt-0.5 shrink-0" aria-hidden="true"></span>
+          La fecha inicial debe ser anterior a la final
+        </p>
+      }
+    </div>
+  </div>
+
+  @if (hayFiltros()) {
+    <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+      @if (filtros().estudianteId; as estudianteId) {
+        <div class="filtro-estudiante inline-flex min-w-0 items-center gap-2 rounded-sm border border-sige-tinta/30 bg-sige-blanco py-1 pr-1 pl-2">
+          <span class="text-sm">Estudiante:</span>
+          <app-persona-nombre class="min-w-0" [estudianteId]="estudianteId" />
+          <button
+            type="button"
+            class="quitar-estudiante inline-flex size-11 shrink-0 items-center justify-center rounded-sm text-sige-tinta hover:bg-sige-tinta/5"
+            aria-label="Quitar filtro de estudiante"
+            (click)="quitarEstudiante()"
+          >
+            <span class="icono icono-quitar" aria-hidden="true"></span>
+          </button>
+        </div>
+      }
+      @if (hayFiltros()) {
+        <button
+          type="button"
+          class="limpiar inline-flex min-h-11 items-center rounded-sm px-2 font-medium text-sige-tinta underline-offset-4 hover:bg-sige-tinta/5 hover:underline"
+          (click)="limpiar.emit()"
+        >
+          Limpiar filtros
+        </button>
+      }
+    </div>
+  }
+</form>

@@ -2,6 +2,13 @@
   <h1 #titulo tabindex="-1" class="titulo font-titulo text-3xl font-semibold text-sige-tapa">Anotaciones</h1>
 </div>
 
+<app-filtros-anotaciones
+  class="mb-6"
+  [filtros]="filtros()"
+  (cambiar)="aplicarFiltros($event)"
+  (limpiar)="limpiarFiltros()"
+/>
+
 <!-- Cargando va primero: al reintentar se ve el esqueleto, no el error anterior. -->
 @if (anotaciones.isLoading()) {
   <app-estado-carga [filas]="filasEsqueleto()" etiqueta="Cargando anotaciones…" />
@@ -10,10 +17,25 @@
 } @else if (anotaciones.hasValue()) {
   @let pagina = anotaciones.value();
   @if (pagina.contenido.length === 0) {
-    <app-estado-vacio
-      titulo="Aún no hay anotaciones vigentes"
-      mensaje="Cuando se registren anotaciones, aparecerán aquí."
-    />
+    @if (hayFiltros()) {
+      <app-estado-vacio
+        titulo="Ninguna anotación coincide con los filtros"
+        mensaje="Prueba con otros filtros o límpialos."
+      >
+        <button
+          type="button"
+          class="limpiar-vacio inline-flex min-h-11 items-center rounded-sm border border-sige-tinta bg-sige-blanco px-5 font-medium text-sige-tinta hover:bg-sige-tinta/5"
+          (click)="limpiarFiltros()"
+        >
+          Limpiar filtros
+        </button>
+      </app-estado-vacio>
+    } @else {
+      <app-estado-vacio
+        titulo="Aún no hay anotaciones vigentes"
+        mensaje="Cuando se registren anotaciones, aparecerán aquí."
+      />
+    }
   } @else {
     <div class="tabla-contenedor overflow-x-auto rounded-lg border border-sige-tinta/15 bg-sige-blanco">
       <table class="tabla w-full border-collapse text-left">
@@ -31,7 +53,21 @@
         <tbody>
           @for (a of pagina.contenido; track a.id) {
             <tr class="fila border-b border-sige-tinta/15 last:border-b-0">
-              <td class="estudiante px-4 py-3"><app-persona-nombre [estudianteId]="a.estudianteId" /></td>
+              <td class="estudiante px-4 py-3">
+                <div class="flex flex-col items-start">
+                  <app-persona-nombre [attr.id]="'estudiante-' + a.id" [estudianteId]="a.estudianteId" />
+                  @if (filtros().estudianteId !== a.estudianteId) {
+                    <button
+                      type="button"
+                      class="ver-estudiante -ml-2 inline-flex min-h-11 items-center rounded-sm px-2 text-sm font-medium text-sige-tinta underline-offset-4 hover:bg-sige-tinta/5 hover:underline"
+                      [attr.aria-describedby]="'estudiante-' + a.id"
+                      (click)="verSoloEstudiante(a.estudianteId)"
+                    >
+                      Ver solo a este estudiante
+                    </button>
+                  }
+                </div>
+              </td>
               <td class="autor px-4 py-3"><app-persona-nombre [personaRolId]="a.autorPersonaRolId" /></td>
               <td class="categoria px-4 py-3">{{ categoria[a.categoria] }}</td>
               <td class="gravedad px-4 py-3">

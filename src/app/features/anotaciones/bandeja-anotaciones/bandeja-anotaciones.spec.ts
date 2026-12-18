@@ -1,9 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { NavigationEnd, provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { of } from 'rxjs';
+import { filter, firstValueFrom, last, of, take } from 'rxjs';
 import { Anotacion } from '../../../core/anotaciones/anotaciones.models';
 import { Pagina } from '../../../core/http/pagina';
 import { NombrePersona } from '../../../core/personas/personas.models';
@@ -65,6 +65,28 @@ describe('BandejaAnotaciones', () => {
     return { harness, el };
   }
 
+  /**
+   * Resuelve al terminar la `cantidad`-ésima navegación desde ahora. Con una petición pendiente
+   * `whenStable()` no termina, así que se espera al router.
+   */
+  function navegaciones(cantidad = 1): Promise<unknown> {
+    return firstValueFrom(
+      TestBed.inject(Router).events.pipe(
+        filter((e) => e instanceof NavigationEnd),
+        take(cantidad),
+        last(),
+      ),
+    );
+  }
+
+  /** Ejecuta una acción que navega y deja la pantalla al día. */
+  async function tras(harness: RouterTestingHarness, accion: () => void): Promise<void> {
+    const fin = navegaciones();
+    accion();
+    await fin;
+    harness.detectChanges();
+  }
+
   function peticion(): TestRequest {
     return http.expectOne((r) => r.url === URL_LISTAR);
   }
@@ -108,6 +130,108 @@ describe('BandejaAnotaciones', () => {
       expect(vacio.querySelector('h2')!.textContent!.trim()).toBe('Aún no hay anotaciones vigentes');
       expect(vacio.textContent).toContain('Cuando se registren anotaciones, aparecerán aquí.');
       expect(el.querySelector('table')).toBeNull();
+    });
+  });
+
+  describe('filtros y URL', () => {
+    const url = () => TestBed.inject(Router).url;
+
+    it('lee los filtros de la URL al entrar', async () => {
+      await abrir('/anotaciones?estado=TODAS&categoria=NEGATIVA&gravedad=GRAVE&desde=2026-03-01');
+      const params = peticion().request.params;
+      expect(params.has('estado')).toBe(false);
+      expect(params.get('categoria')).toBe('NEGATIVA');
+      expect(params.get('gravedad')).toBe('GRAVE');
+      expect(params.get('desde')).toBe('2026-03-01');
+    });
+
+    it('cambiar un filtro cambia la URL y hace la petición', async () => {
+      const { harness, el } = await abrir();
+      await responder(harness, pagina([anotacion(1)]));
+
+      const estado = el.querySelector<HTMLSelectElement>('select.estado')!;
+      await tras(harness, () => {
+        estado.value = 'TODAS';
+        estado.dispatchEvent(new Event('change'));
+      });
+
+      expect(url()).toBe('/anotaciones?estado=TODAS');
+      expect(peticion().request.params.has('estado')).toBe(false);
+    });
+
+    it('elegir una gravedad deja categoria=NEGATIVA en la URL y en la petición', async () => {
+      const { harness, el } = await abrir();
+      await responder(harness, pagina([anotacion(1)]));
+
+      const gravedad = el.querySelector<HTMLSelectElement>('select.gravedad')!;
+      await tras(harness, () => {
+        gravedad.selectedIndex = [...gravedad.options].findIndex((o) => o.textContent!.trim() === 'Leve');
+        gravedad.dispatchEvent(new Event('change'));
+      });
+
+      expect(url()).toBe('/anotaciones?categoria=NEGATIVA&gravedad=LEVE');
+      const params = peticion().request.params;
+      expect(params.get('categoria')).toBe('NEGATIVA');
+      expect(params.get('gravedad')).toBe('LEVE');
+    });
+
+    it('una gravedad sin categoría en la URL se corrige a NEGATIVA sin dejar historial', async () => {
+      const corregida = navegaciones(2);
+      await abrir('/anotaciones?gravedad=GRAVE');
+      await corregida;
+      expect(url()).toBe('/anotaciones?categoria=NEGATIVA&gravedad=GRAVE');
+      // Misma consulta antes y después de corregir: una sola petición.
+      expect(peticion().request.params.get('categoria')).toBe('NEGATIVA');
+    });
+
+    it('un valor inválido en la URL se quita con replaceUrl', async () => {
+      const router = TestBed.inject(Router);
+      const navegar = vi.spyOn(router, 'navigate');
+      const corregida = navegaciones(2);
+      await abrir('/anotaciones?estado=BORRADA&categoria=POSITIVA');
+      await corregida;
+
+      expect(url()).toBe('/anotaciones?categoria=POSITIVA');
+      expect(navegar).toHaveBeenCalledWith([], expect.objectContaining({ replaceUrl: true }));
+      expect(peticion().request.params.get('estado')).toBe('VIGENTE');
+    });
+
+    it('con desde posterior a hasta no pide y muestra el mensaje bajo el campo', async () => {
+      const { el } = await abrir('/anotaciones?desde=2026-06-02&hasta=2026-06-01');
+      http.expectNone((r) => r.url === URL_LISTAR);
+      expect(el.querySelector('.error-rango')!.textContent!.trim()).toBe('La fecha inicial debe ser anterior a la final');
+      expect(el.querySelector('app-estado-carga')).toBeNull();
+    });
+
+    it('vacío con filtros: otro texto y Limpiar filtros vuelve a la vista por defecto', async () => {
+      const { harness, el } = await abrir('/anotaciones?estado=ANULADA');
+      await responder(harness, pagina([]));
+
+      const vacio = el.querySelector('app-estado-vacio')!;
+      expect(vacio.querySelector('h2')!.textContent!.trim()).toBe('Ninguna anotación coincide con los filtros');
+      expect(vacio.textContent).toContain('Prueba con otros filtros o límpialos.');
+
+      await tras(harness, () => vacio.querySelector<HTMLButtonElement>('button.limpiar-vacio')!.click());
+      expect(url()).toBe('/anotaciones');
+      expect(peticion().request.params.get('estado')).toBe('VIGENTE');
+    });
+
+    it('Limpiar filtros de la barra deja la URL sin parámetros', async () => {
+      const { harness, el } = await abrir('/anotaciones?categoria=POSITIVA&estudiante=30');
+      await responder(harness, pagina([anotacion(1, { categoria: 'POSITIVA', gravedad: null })]));
+
+      await tras(harness, () => el.querySelector<HTMLButtonElement>('app-filtros-anotaciones button.limpiar')!.click());
+      expect(url()).toBe('/anotaciones');
+      peticion().flush(pagina([]));
+    });
+
+    it('quitar el filtro de estudiante lo saca de la URL', async () => {
+      const { harness, el } = await abrir('/anotaciones?estado=TODAS&estudiante=30');
+      await responder(harness, pagina([anotacion(1)]));
+
+      await tras(harness, () => el.querySelector<HTMLButtonElement>('button.quitar-estudiante')!.click());
+      expect(url()).toBe('/anotaciones?estado=TODAS');
+      expect(peticion().request.params.has('estudianteId')).toBe(false);
     });
   });
 
@@ -212,6 +336,25 @@ describe('BandejaAnotaciones', () => {
       const fila = el.querySelector('tbody tr')!;
       expect(fila.querySelector('.etiqueta-anulada')!.textContent!.trim()).toBe('Anulada');
       expect(fila.querySelector('s, del, .line-through')).toBeNull();
+    });
+
+    it('"Ver solo a este estudiante" fija el estudiante en la URL y pide con estudianteId', async () => {
+      const { harness, el } = await abrir();
+      await responder(harness, pagina([anotacion(1, { estudianteId: 30 })]));
+
+      const boton = el.querySelector<HTMLButtonElement>('tbody button.ver-estudiante')!;
+      expect(boton.textContent!.trim()).toBe('Ver solo a este estudiante');
+      expect(boton.getAttribute('aria-describedby')).toBe('estudiante-1');
+      await tras(harness, () => boton.click());
+
+      expect(TestBed.inject(Router).url).toBe('/anotaciones?estudiante=30');
+      expect(peticion().request.params.get('estudianteId')).toBe('30');
+    });
+
+    it('con ese estudiante ya filtrado, la fila no ofrece la acción', async () => {
+      const { harness, el } = await abrir('/anotaciones?estudiante=30');
+      await responder(harness, pagina([anotacion(1, { estudianteId: 30 })]));
+      expect(el.querySelector('tbody button.ver-estudiante')).toBeNull();
     });
 
     it('nunca usa el rojo de marca', async () => {
