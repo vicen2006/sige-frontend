@@ -1,0 +1,68 @@
+<div class="mb-4 border-b border-sige-tinta/15 pb-4">
+  <h1 #titulo tabindex="-1" class="titulo font-titulo text-3xl font-semibold text-sige-tapa">Anotaciones</h1>
+</div>
+
+<!-- Cargando va primero: al reintentar se ve el esqueleto, no el error anterior. -->
+@if (anotaciones.isLoading()) {
+  <app-estado-carga [filas]="filasEsqueleto()" etiqueta="Cargando anotaciones…" />
+} @else if (anotaciones.error(); as error) {
+  <app-estado-error [error]="error" titulo="No pudimos cargar las anotaciones" (reintentar)="anotaciones.reload()" />
+} @else if (anotaciones.hasValue()) {
+  @let pagina = anotaciones.value();
+  @if (pagina.contenido.length === 0) {
+    <app-estado-vacio
+      titulo="Aún no hay anotaciones vigentes"
+      mensaje="Cuando se registren anotaciones, aparecerán aquí."
+    />
+  } @else {
+    <div class="tabla-contenedor overflow-x-auto rounded-lg border border-sige-tinta/15 bg-sige-blanco">
+      <table class="tabla w-full border-collapse text-left">
+        <caption class="sr-only">Anotaciones, de la más reciente a la más antigua</caption>
+        <thead>
+          <tr class="border-b border-sige-tinta/15">
+            <th scope="col" class="px-4 py-3 text-sm font-semibold">Estudiante</th>
+            <th scope="col" class="px-4 py-3 text-sm font-semibold">Autor</th>
+            <th scope="col" class="px-4 py-3 text-sm font-semibold">Categoría</th>
+            <th scope="col" class="px-4 py-3 text-sm font-semibold">Gravedad</th>
+            <th scope="col" class="px-4 py-3 text-sm font-semibold">Estado</th>
+            <th scope="col" class="px-4 py-3 text-sm font-semibold">Fecha</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (a of pagina.contenido; track a.id) {
+            <tr class="fila border-b border-sige-tinta/15 last:border-b-0">
+              <td class="estudiante px-4 py-3"><app-persona-nombre [estudianteId]="a.estudianteId" /></td>
+              <td class="autor px-4 py-3"><app-persona-nombre [personaRolId]="a.autorPersonaRolId" /></td>
+              <td class="categoria px-4 py-3">{{ categoria[a.categoria] }}</td>
+              <td class="gravedad px-4 py-3">
+                @if (a.gravedad; as g) {
+                  <span class="inline-flex items-center gap-1.5" [class.text-sige-rojo-alerta]="esGravedadAlta(g)">
+                    @if (esGravedadAlta(g)) {
+                      <span class="icono icono-alerta shrink-0" aria-hidden="true"></span>
+                    }
+                    {{ gravedad[g] }}
+                  </span>
+                } @else {
+                  <span aria-hidden="true">—</span>
+                  <span class="sr-only">No aplica</span>
+                }
+              </td>
+              <td class="estado px-4 py-3">
+                @if (a.estado === 'ANULADA') {
+                  <span class="etiqueta-anulada rounded-sm border border-sige-tapa/60 px-1.5 py-0.5 text-sm">
+                    {{ estado[a.estado] }}
+                  </span>
+                } @else {
+                  {{ estado[a.estado] }}
+                }
+              </td>
+              <td class="fecha px-4 py-3 whitespace-nowrap">
+                <time [attr.datetime]="a.fechaCreacion">{{ formatearFecha(a.fechaCreacion) }}</time>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+}

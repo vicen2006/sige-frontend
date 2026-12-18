@@ -6,10 +6,16 @@ export interface ItemMenu { etiqueta: string; ruta: string; icono: string; }
 
 /** Cada spec de funcionalidad agrega aquí su ítem, en el rol que corresponda. */
 export const MENU_POR_ROL: Record<Rol, ItemMenu[]> = {
-  DIRECTIVO: [{ etiqueta: 'Inicio', ruta: INICIO_POR_ROL.DIRECTIVO, icono: 'house' }],
+  DIRECTIVO: [
+    { etiqueta: 'Inicio', ruta: INICIO_POR_ROL.DIRECTIVO, icono: 'house' },
+    { etiqueta: 'Anotaciones', ruta: '/anotaciones', icono: 'sige-anotacion' },
+  ],
   ADMINISTRATIVO: [{ etiqueta: 'Inicio', ruta: INICIO_POR_ROL.ADMINISTRATIVO, icono: 'house' }],
   DOCENTE: [{ etiqueta: 'Inicio', ruta: INICIO_POR_ROL.DOCENTE, icono: 'house' }],
-  INSPECTOR: [{ etiqueta: 'Inicio', ruta: INICIO_POR_ROL.INSPECTOR, icono: 'house' }],
+  INSPECTOR: [
+    { etiqueta: 'Inicio', ruta: INICIO_POR_ROL.INSPECTOR, icono: 'house' },
+    { etiqueta: 'Anotaciones', ruta: '/anotaciones', icono: 'sige-anotacion' },
+  ],
   APODERADO: [{ etiqueta: 'Inicio', ruta: INICIO_POR_ROL.APODERADO, icono: 'house' }],
   ESTUDIANTE: [{ etiqueta: 'Inicio', ruta: INICIO_POR_ROL.ESTUDIANTE, icono: 'house' }],
 };

@@ -178,6 +178,37 @@ describe('rutas de la aplicación', () => {
     });
   });
 
+  describe('anotaciones', () => {
+    afterEach(() => TestBed.inject(AuthService).cerrarSesion());
+
+    for (const rol of ['INSPECTOR', 'DIRECTIVO']) {
+      it(`${rol} entra a /anotaciones dentro del marco`, async () => {
+        localStorage.setItem('sige:sesion:v1', crearToken([{ personaRolId: 3, rol }]));
+        TestBed.inject(AuthService).restaurar();
+        const harness = await RouterTestingHarness.create('/anotaciones');
+        const el = harness.fixture.nativeElement as HTMLElement;
+
+        expect(TestBed.inject(Router).url).toBe('/anotaciones');
+        expect(el.querySelector('app-shell main app-bandeja-anotaciones')).not.toBeNull();
+        expect(document.title).toBe('Anotaciones · SIGE Escolar');
+      });
+    }
+
+    for (const rol of ['DOCENTE', 'APODERADO', 'ESTUDIANTE', 'ADMINISTRATIVO']) {
+      it(`${rol} es redirigido a /sin-permiso`, async () => {
+        localStorage.setItem('sige:sesion:v1', crearToken([{ personaRolId: 3, rol }]));
+        TestBed.inject(AuthService).restaurar();
+        await RouterTestingHarness.create('/anotaciones');
+        expect(TestBed.inject(Router).url).toBe('/sin-permiso');
+      });
+    }
+
+    it('sin sesión, /anotaciones lleva a /login con retorno', async () => {
+      await RouterTestingHarness.create('/anotaciones');
+      expect(TestBed.inject(Router).url).toBe('/login?retorno=%2Fanotaciones');
+    });
+  });
+
   describe('páginas de sistema', () => {
     afterEach(() => TestBed.inject(AuthService).cerrarSesion());
 

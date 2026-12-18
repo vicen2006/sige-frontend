@@ -44,6 +44,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'anotaciones',
+        canActivate: [rolGuard('INSPECTOR', 'DIRECTIVO')],
+        title: 'Anotaciones · SIGE Escolar',
+        loadComponent: () =>
+          import('./features/anotaciones/bandeja-anotaciones/bandeja-anotaciones').then((m) => m.BandejaAnotaciones),
+      },
+      {
         path: 'sin-permiso',
         title: 'Sin permiso · SIGE Escolar',
         loadComponent: () => import('./features/sistema/sin-permiso/sin-permiso').then((m) => m.SinPermiso),
