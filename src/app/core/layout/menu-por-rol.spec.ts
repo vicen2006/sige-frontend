@@ -14,6 +14,16 @@ describe('MENU_POR_ROL', () => {
     }
     expect(Object.keys(MENU_POR_ROL)).toHaveLength(6);
   });
+
+  it('solo INSPECTOR y DIRECTIVO tienen "Anotaciones"', () => {
+    const anotaciones: ItemMenu = { etiqueta: 'Anotaciones', ruta: '/anotaciones', icono: 'sige-anotacion' };
+    expect(MENU_POR_ROL.INSPECTOR).toContainEqual(anotaciones);
+    expect(MENU_POR_ROL.DIRECTIVO).toContainEqual(anotaciones);
+    const otros: Rol[] = ['ESTUDIANTE', 'APODERADO', 'DOCENTE', 'ADMINISTRATIVO'];
+    for (const rol of otros) {
+      expect(MENU_POR_ROL[rol].some((item) => item.ruta === '/anotaciones')).toBe(false);
+    }
+  });
 });
 
 describe('partirMenuMovil', () => {

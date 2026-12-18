@@ -1,0 +1,57 @@
+:host {
+  display: block;
+}
+
+.titulo:focus {
+  outline: none;
+}
+
+.titulo:focus-visible {
+  outline: 2px solid var(--color-sige-tinta);
+  outline-offset: 2px;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--color-sige-tinta);
+  outline-offset: 2px;
+}
+
+/* Hacia adentro: el contenedor de la tabla recorta lo que sobresale. */
+.fila:focus-visible,
+.tarjeta:focus-visible {
+  outline: 2px solid var(--color-sige-tinta);
+  outline-offset: -2px;
+}
+
+/* Filas y tarjetas reciben el foco por código al cerrar el panel; con ratón no se marcan. */
+.fila:focus:not(:focus-visible),
+.tarjeta:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.tarjeta:hover {
+  background: color-mix(in srgb, var(--color-sige-tinta) 5%, transparent);
+}
+
+/* Densidad del brief: intermedia (Inspector) por defecto; compacta (Directivo) con menos aire vertical. */
+th,
+td {
+  padding: calc(var(--spacing) * 3) calc(var(--spacing) * 4);
+  vertical-align: middle;
+}
+
+.compacta th,
+.compacta td {
+  padding-block: calc(var(--spacing) * 1.5);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+}
+
+thead th {
+  background: color-mix(in srgb, var(--color-sige-tinta) 4%, var(--color-sige-blanco));
+}

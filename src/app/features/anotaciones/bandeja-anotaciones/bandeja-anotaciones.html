@@ -1,0 +1,170 @@
+<div class="mb-4 border-b border-sige-tinta/15 pb-4">
+  <h1 #titulo tabindex="-1" class="titulo font-titulo text-3xl font-semibold text-sige-tapa">Anotaciones</h1>
+</div>
+
+<app-filtros-anotaciones
+  class="mb-6"
+  [filtros]="filtros()"
+  (cambiar)="aplicarFiltros($event)"
+  (limpiar)="limpiarFiltros()"
+/>
+
+<!-- Cargando va primero: al reintentar se ve el esqueleto, no el error anterior. -->
+@if (anotaciones.isLoading() || paginaCorregida() !== null) {
+  <app-estado-carga [filas]="filasEsqueleto()" etiqueta="Cargando anotaciones…" />
+} @else if (anotaciones.error(); as error) {
+  <app-estado-error [error]="error" titulo="No pudimos cargar las anotaciones" (reintentar)="anotaciones.reload()" />
+} @else if (anotaciones.hasValue()) {
+  @let resultado = anotaciones.value();
+  @if (resultado.contenido.length === 0) {
+    @if (hayFiltros()) {
+      <app-estado-vacio
+        titulo="Ninguna anotación coincide con los filtros"
+        mensaje="Prueba con otros filtros o límpialos."
+      >
+        <button
+          type="button"
+          class="limpiar-vacio inline-flex min-h-11 items-center rounded-sm border border-sige-tinta bg-sige-blanco px-5 font-medium text-sige-tinta hover:bg-sige-tinta/5"
+          (click)="limpiarFiltros()"
+        >
+          Limpiar filtros
+        </button>
+      </app-estado-vacio>
+    } @else {
+      <app-estado-vacio
+        titulo="Aún no hay anotaciones vigentes"
+        mensaje="Cuando se registren anotaciones, aparecerán aquí."
+      />
+    }
+  } @else {
+    @if (esEscritorio()) {
+      <div class="tabla-contenedor overflow-x-auto rounded-lg border border-sige-tinta/15 bg-sige-blanco">
+        <table class="tabla w-full border-collapse text-left" [class.compacta]="compacta()">
+          <caption class="sr-only">Anotaciones, de la más reciente a la más antigua</caption>
+          <thead>
+            <tr class="border-b border-sige-tinta/15">
+              <th scope="col" class="text-sm font-semibold">Estudiante</th>
+              <th scope="col" class="text-sm font-semibold">Autor</th>
+              <th scope="col" class="text-sm font-semibold">Categoría</th>
+              <th scope="col" class="text-sm font-semibold">Gravedad</th>
+              <th scope="col" class="text-sm font-semibold">Estado</th>
+              <th scope="col" class="text-sm font-semibold">Fecha</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (a of resultado.contenido; track a.id) {
+              <tr
+                tabindex="0"
+                class="fila cursor-pointer border-b border-sige-tinta/15 last:border-b-0 hover:bg-sige-tinta/5"
+                [attr.data-anotacion]="a.id"
+                [attr.aria-describedby]="idAyudaFila"
+                (click)="abrirDetalle(a.id)"
+                (keydown)="alPresionarTeclaEnFila($event, a.id)"
+              >
+                <td class="estudiante">
+                  <div class="flex flex-col items-start">
+                    <app-persona-nombre [attr.id]="'estudiante-' + a.id" [estudianteId]="a.estudianteId" />
+                    @if (filtros().estudianteId !== a.estudianteId) {
+                      <button
+                        type="button"
+                        class="ver-estudiante -ml-2 inline-flex min-h-8 items-center rounded-sm px-2 text-sm font-medium text-sige-tinta underline-offset-4 hover:bg-sige-tinta/5 hover:underline"
+                        [attr.aria-describedby]="'estudiante-' + a.id"
+                        (click)="$event.stopPropagation(); verSoloEstudiante(a.estudianteId)"
+                      >
+                        Ver solo a este estudiante
+                      </button>
+                    }
+                  </div>
+                </td>
+                <td class="autor"><app-persona-nombre [personaRolId]="a.autorPersonaRolId" /></td>
+                <td class="categoria">{{ categoria[a.categoria] }}</td>
+                <td class="gravedad">
+                  <app-gravedad-anotacion [gravedad]="a.gravedad" />
+                </td>
+                <td class="estado">
+                  <app-estado-anotacion [estado]="a.estado" />
+                </td>
+                <td class="fecha whitespace-nowrap tabular-nums">
+                  <time [attr.datetime]="a.fechaCreacion">{{ formatearFecha(a.fechaCreacion) }}</time>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <p [id]="idAyudaFila" class="sr-only">Presiona Enter para ver el detalle.</p>
+      </div>
+    } @else {
+      <!-- Móvil: una lista de filas de cuaderno en una sola superficie (sin tarjetas dentro de tarjetas). -->
+      <ul role="list" class="tarjetas rounded-lg border border-sige-tinta/15 bg-sige-blanco" aria-label="Anotaciones, de la más reciente a la más antigua">
+        @for (a of resultado.contenido; track a.id) {
+          <li
+            tabindex="0"
+            class="tarjeta cursor-pointer border-b border-sige-tinta/15 px-4 pt-3 pb-1 last:border-b-0"
+            [attr.data-anotacion]="a.id"
+            [attr.aria-describedby]="idAyudaFila"
+            (click)="abrirDetalle(a.id)"
+            (keydown)="alPresionarTeclaEnFila($event, a.id)"
+          >
+            <!-- El nombre tiene la línea completa: a 375 px, con la fecha al lado, se cortaba. -->
+            <app-persona-nombre
+              class="estudiante max-w-full font-semibold"
+              [attr.id]="'estudiante-' + a.id"
+              [estudianteId]="a.estudianteId"
+            />
+            <time class="fecha mt-1 block text-sm tabular-nums" [attr.datetime]="a.fechaCreacion">
+              {{ formatearFecha(a.fechaCreacion) }}
+            </time>
+
+            <p class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span class="categoria">{{ categoria[a.categoria] }}</span>
+              @if (a.gravedad) {
+                <span aria-hidden="true">·</span>
+                <span class="gravedad"><app-gravedad-anotacion [gravedad]="a.gravedad" /></span>
+              }
+              <span aria-hidden="true">·</span>
+              <span class="estado"><app-estado-anotacion [estado]="a.estado" /></span>
+            </p>
+
+            <p class="autor mt-1 flex min-w-0 items-center gap-1.5 text-sm">
+              <span class="shrink-0">Registrada por</span>
+              <app-persona-nombre class="min-w-0" [personaRolId]="a.autorPersonaRolId" [conAvatar]="false" />
+            </p>
+
+            @if (filtros().estudianteId !== a.estudianteId) {
+              <button
+                type="button"
+                class="ver-estudiante -ml-2 inline-flex min-h-11 items-center rounded-sm px-2 text-sm font-medium text-sige-tinta underline-offset-4 hover:bg-sige-tinta/5 hover:underline"
+                [attr.aria-describedby]="'estudiante-' + a.id"
+                (click)="$event.stopPropagation(); verSoloEstudiante(a.estudianteId)"
+              >
+                Ver solo a este estudiante
+              </button>
+            } @else {
+              <div class="h-2" aria-hidden="true"></div>
+            }
+          </li>
+        }
+      </ul>
+      <p [id]="idAyudaFila" class="sr-only">Presiona Enter para ver el detalle.</p>
+    }
+
+    <app-paginacion
+      class="mt-4"
+      elementos="anotaciones"
+      [pagina]="resultado.pagina + 1"
+      [tamano]="tamano()"
+      [totalElementos]="resultado.totalElementos"
+      [totalPaginas]="resultado.totalPaginas"
+      [tamanos]="tamanos"
+      (cambiarPagina)="irAPagina($event)"
+      (cambiarTamano)="cambiarTamano($event)"
+    />
+  }
+}
+
+<app-detalle-anotacion
+  [anotacionId]="anotacionId()"
+  [cargada]="anotacionCargada()"
+  (cerrar)="cerrarDetalle()"
+  (verEstudiante)="verSoloEstudiante($event)"
+/>

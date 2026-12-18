@@ -150,9 +150,22 @@ describe('rutas de la aplicación', () => {
       const el = harness.fixture.nativeElement as HTMLElement;
       el.querySelector<HTMLAnchorElement>('a')!.focus();
 
-      await harness.navigateByUrl('/docente?otra=1');
+      await harness.navigateByUrl('/notificaciones');
       TestBed.tick();
       expect(document.activeElement).toBe(el.querySelector('main#contenido'));
+    });
+
+    it('si solo cambian los query params, el foco no se mueve a main', async () => {
+      localStorage.setItem('sige:sesion:v1', crearToken());
+      TestBed.inject(AuthService).restaurar();
+      const harness = await RouterTestingHarness.create('/docente');
+      const el = harness.fixture.nativeElement as HTMLElement;
+      const enlace = el.querySelector<HTMLAnchorElement>('a')!;
+      enlace.focus();
+
+      await harness.navigateByUrl('/docente?otra=1');
+      TestBed.tick();
+      expect(document.activeElement).toBe(enlace);
     });
   });
 
@@ -175,6 +188,37 @@ describe('rutas de la aplicación', () => {
     it('sin sesión, /notificaciones lleva a /login con retorno', async () => {
       await RouterTestingHarness.create('/notificaciones');
       expect(TestBed.inject(Router).url).toBe('/login?retorno=%2Fnotificaciones');
+    });
+  });
+
+  describe('anotaciones', () => {
+    afterEach(() => TestBed.inject(AuthService).cerrarSesion());
+
+    for (const rol of ['INSPECTOR', 'DIRECTIVO']) {
+      it(`${rol} entra a /anotaciones dentro del marco`, async () => {
+        localStorage.setItem('sige:sesion:v1', crearToken([{ personaRolId: 3, rol }]));
+        TestBed.inject(AuthService).restaurar();
+        const harness = await RouterTestingHarness.create('/anotaciones');
+        const el = harness.fixture.nativeElement as HTMLElement;
+
+        expect(TestBed.inject(Router).url).toBe('/anotaciones');
+        expect(el.querySelector('app-shell main app-bandeja-anotaciones')).not.toBeNull();
+        expect(document.title).toBe('Anotaciones · SIGE Escolar');
+      });
+    }
+
+    for (const rol of ['DOCENTE', 'APODERADO', 'ESTUDIANTE', 'ADMINISTRATIVO']) {
+      it(`${rol} es redirigido a /sin-permiso`, async () => {
+        localStorage.setItem('sige:sesion:v1', crearToken([{ personaRolId: 3, rol }]));
+        TestBed.inject(AuthService).restaurar();
+        await RouterTestingHarness.create('/anotaciones');
+        expect(TestBed.inject(Router).url).toBe('/sin-permiso');
+      });
+    }
+
+    it('sin sesión, /anotaciones lleva a /login con retorno', async () => {
+      await RouterTestingHarness.create('/anotaciones');
+      expect(TestBed.inject(Router).url).toBe('/login?retorno=%2Fanotaciones');
     });
   });
 

@@ -1,0 +1,50 @@
+:host {
+  display: block;
+}
+
+button,
+select,
+input {
+  font: inherit;
+}
+
+button,
+select {
+  cursor: pointer;
+}
+
+button:focus-visible,
+.control:focus-visible {
+  outline: 2px solid var(--color-sige-tinta);
+  outline-offset: 2px;
+}
+
+/* Deshabilitado: se nota, pero el texto conserva contraste (la nota explica por qué). */
+select:disabled {
+  cursor: not-allowed;
+  border-style: dashed;
+  background: var(--color-sige-papel);
+}
+
+.control[aria-invalid='true'] {
+  border-color: var(--color-sige-rojo-alerta);
+}
+
+/* Iconos del kit (public/iconos-ui) teñidos con el color del texto. */
+.icono {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  background: currentColor;
+  mask: var(--icono) center / contain no-repeat;
+}
+
+.icono-alerta {
+  --icono: url('/iconos-ui/circle-alert.svg');
+}
+
+.icono-quitar {
+  width: 1.25rem;
+  height: 1.25rem;
+  --icono: url('/iconos-ui/x.svg');
+}

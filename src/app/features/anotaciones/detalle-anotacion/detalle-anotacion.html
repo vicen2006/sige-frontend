@@ -1,0 +1,71 @@
+<ng-template #plantilla>
+  <div
+    #contenedor
+    role="dialog"
+    aria-modal="true"
+    tabindex="-1"
+    [attr.aria-labelledby]="idTitulo"
+    cdkTrapFocus
+    class="panel flex h-full flex-col border-l border-sige-tinta/15 bg-sige-blanco text-sige-tapa"
+  >
+    <div class="flex items-center justify-between gap-4 border-b border-sige-tinta/15 px-6 py-3">
+      <h2 [id]="idTitulo" class="font-titulo text-2xl font-semibold">Anotación</h2>
+      <button
+        type="button"
+        class="cerrar -mr-2 inline-flex min-h-11 items-center gap-1.5 rounded-sm px-3 font-medium text-sige-tinta hover:bg-sige-tinta/5"
+        (click)="cerrar.emit()"
+      >
+        <span class="icono-cerrar" aria-hidden="true"></span>
+        Cerrar
+      </button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto px-6 py-5">
+      @if (anotacion(); as a) {
+        <dl class="detalle grid grid-cols-[auto_1fr] gap-x-6 gap-y-3">
+          <dt class="text-sm font-semibold">Estudiante</dt>
+          <dd class="estudiante min-w-0"><app-persona-nombre [estudianteId]="a.estudianteId" /></dd>
+
+          <dt class="text-sm font-semibold">Autor</dt>
+          <dd class="autor min-w-0"><app-persona-nombre [personaRolId]="a.autorPersonaRolId" /></dd>
+
+          <dt class="text-sm font-semibold">Categoría</dt>
+          <dd class="categoria">{{ categoria[a.categoria] }}</dd>
+
+          <dt class="text-sm font-semibold">Gravedad</dt>
+          <dd class="gravedad"><app-gravedad-anotacion [gravedad]="a.gravedad" /></dd>
+
+          <dt class="text-sm font-semibold">Estado</dt>
+          <dd class="estado"><app-estado-anotacion [estado]="a.estado" /></dd>
+
+          <dt class="text-sm font-semibold">Fecha</dt>
+          <dd class="fecha">
+            <time [attr.datetime]="a.fechaCreacion">{{ formatearFecha(a.fechaCreacion) }}</time>
+          </dd>
+        </dl>
+
+        <h3 class="mt-6 text-sm font-semibold">Descripción</h3>
+        <p class="descripcion mt-1 whitespace-pre-line text-pretty">{{ a.descripcion }}</p>
+
+        @if (a.estado === 'ANULADA') {
+          <h3 class="mt-6 text-sm font-semibold">Motivo de anulación</h3>
+          <p class="motivo mt-1 whitespace-pre-line text-pretty">{{ a.motivoAnulacion ?? '—' }}</p>
+        }
+
+        <button
+          type="button"
+          class="ver-estudiante mt-8 inline-flex min-h-11 items-center rounded-sm border border-sige-tinta bg-sige-blanco px-4 font-medium text-sige-tinta hover:bg-sige-tinta/5"
+          (click)="verEstudiante.emit(a.estudianteId)"
+        >
+          Ver solo a este estudiante
+        </button>
+      } @else if (cargando()) {
+        <app-estado-carga [filas]="6" etiqueta="Cargando anotación…" />
+      } @else if (noEncontrada()) {
+        <p role="alert" class="no-encontrada py-8 text-lg">No encontramos esta anotación</p>
+      } @else if (error(); as e) {
+        <app-estado-error [error]="e" titulo="No pudimos cargar la anotación" (reintentar)="reintentar()" />
+      }
+    </div>
+  </div>
+</ng-template>

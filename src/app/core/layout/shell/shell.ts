@@ -97,13 +97,19 @@ export class Shell {
 
   constructor() {
     const injector = inject(Injector);
+    let rutaAnterior: string | null = null;
     inject(Router)
       .events.pipe(
-        // La carga inicial (id 1) no mueve el foco: así "Saltar al contenido" sigue siendo lo primero al tabular.
-        filter((evento) => evento instanceof NavigationEnd && evento.id > 1),
+        filter((evento) => evento instanceof NavigationEnd),
         takeUntilDestroyed(),
       )
-      .subscribe(() => {
+      .subscribe((evento) => {
+        const ruta = evento.urlAfterRedirects.split(/[?#]/)[0];
+        const mismaRuta = ruta === rutaAnterior;
+        rutaAnterior = ruta;
+        // La carga inicial (id 1) no mueve el foco: así "Saltar al contenido" sigue siendo lo primero al tabular.
+        // Si solo cambian los query params (filtros, página, panel de detalle), la pantalla maneja su foco.
+        if (evento.id === 1 || mismaRuta) return;
         // Tras el render: así gana al foco que devuelve el cajón al cerrarse por elegir un destino.
         afterNextRender(() => this.contenido().nativeElement.focus(), { injector });
       });

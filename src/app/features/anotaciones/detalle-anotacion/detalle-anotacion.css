@@ -1,0 +1,39 @@
+/* El panel vive en el overlay (fuera de este elemento), pero los estilos encapsulados lo siguen alcanzando. */
+:host {
+  display: contents;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--color-sige-tinta);
+  outline-offset: 2px;
+}
+
+/* El panel recibe el foco por código al abrir: sin contorno, como el título de una página. */
+.panel:focus {
+  outline: none;
+}
+
+/* Única sombra permitida por el brief: menús flotantes y diálogos. */
+.panel {
+  box-shadow: -8px 0 24px color-mix(in srgb, var(--color-sige-tapa) 12%, transparent);
+}
+
+/* La descripción y el motivo vienen del backend tal cual: pueden traer palabras largas. */
+.descripcion,
+.motivo {
+  overflow-wrap: anywhere;
+}
+
+/* Icono del kit (public/iconos-ui) teñido con el color del texto. */
+.icono-cerrar {
+  display: inline-block;
+  width: 1.25rem;
+  height: 1.25rem;
+  background: currentColor;
+  mask: url('/iconos-ui/x.svg') center / contain no-repeat;
+}

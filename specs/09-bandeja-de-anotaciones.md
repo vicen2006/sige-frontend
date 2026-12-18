@@ -1,6 +1,6 @@
 # SPEC 09 — Bandeja de anotaciones
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 01, SPEC 02, SPEC 05, SPEC 06, SPEC 07
 > **Fecha:** 2026-12-17
 > **Objetivo:** Que INSPECTOR y DIRECTIVO revisen en `/anotaciones` todas las anotaciones del establecimiento, las filtren y paginen desde la URL y vean el detalle en un panel lateral, sin poder modificarlas.
@@ -148,25 +148,25 @@ Textos de estados:
 
 ## Criterios de aceptación
 
-- [ ] `ng build` sin errores ni advertencias nuevas y `npm test` pasa todas las pruebas.
-- [ ] Probado contra el backend real: la tabla coincide con la respuesta del endpoint y la primera fila es la más reciente.
-- [ ] DOCENTE, APODERADO, ESTUDIANTE y ADMINISTRATIVO no ven el ítem "Anotaciones" y al entrar a `/anotaciones` llegan a `/sin-permiso`.
-- [ ] Sin parámetros en la URL se ven solo las vigentes.
-- [ ] Recargar la página con filtros, página y tamaño conserva la misma vista.
-- [ ] Abrir un enlace con `anotacion=<id>` muestra el panel de esa anotación, aunque no esté en la página cargada.
-- [ ] Elegir una gravedad deja la categoría en Negativa; elegir Positiva o Académica deshabilita la gravedad.
-- [ ] Con `desde` posterior a `hasta` no se hace ninguna petición y se ve el mensaje bajo el campo.
-- [ ] Cambiar cualquier filtro o el tamaño vuelve a la página 1.
-- [ ] El texto "Mostrando X–Y de Z" es correcto en la primera, una intermedia y la última página.
-- [ ] Los tamaños 20, 50 y 100 cambian la cantidad de filas.
-- [ ] "Ver solo a este estudiante" filtra por ese estudiante y el filtro se puede quitar.
-- [ ] El vacío con filtros ofrece **Limpiar filtros**, y este vuelve a la vista por defecto.
-- [ ] Con el backend apagado se ve el error y **Reintentar** vuelve a cargar.
-- [ ] La gravedad se distingue sin color (texto e icono) y el rojo de marca no aparece como texto.
-- [ ] El panel se abre con teclado, Escape lo cierra y el foco vuelve a la fila.
-- [ ] **Atrás** del navegador cierra el panel abierto.
-- [ ] A 375 px se ven tarjetas, sin desplazamiento horizontal.
-- [ ] Un mismo estudiante en varias filas no repite peticiones de nombre (caché de SPEC 07).
+- [X] `ng build` sin errores ni advertencias nuevas y `npm test` pasa todas las pruebas.
+- [X] Probado contra el backend real: la tabla coincide con la respuesta del endpoint y la primera fila es la más reciente.
+- [X] DOCENTE, APODERADO, ESTUDIANTE y ADMINISTRATIVO no ven el ítem "Anotaciones" y al entrar a `/anotaciones` llegan a `/sin-permiso`.
+- [X] Sin parámetros en la URL se ven solo las vigentes.
+- [X] Recargar la página con filtros, página y tamaño conserva la misma vista.
+- [X] Abrir un enlace con `anotacion=<id>` muestra el panel de esa anotación, aunque no esté en la página cargada.
+- [X] Elegir una gravedad deja la categoría en Negativa; elegir Positiva o Académica deshabilita la gravedad.
+- [X] Con `desde` posterior a `hasta` no se hace ninguna petición y se ve el mensaje bajo el campo.
+- [X] Cambiar cualquier filtro o el tamaño vuelve a la página 1.
+- [X] El texto "Mostrando X–Y de Z" es correcto en la primera, una intermedia y la última página.
+- [X] Los tamaños 20, 50 y 100 cambian la cantidad de filas.
+- [X] "Ver solo a este estudiante" filtra por ese estudiante y el filtro se puede quitar.
+- [X] El vacío con filtros ofrece **Limpiar filtros**, y este vuelve a la vista por defecto.
+- [X] Con el backend apagado se ve el error y **Reintentar** vuelve a cargar.
+- [X] La gravedad se distingue sin color (texto e icono) y el rojo de marca no aparece como texto.
+- [X] El panel se abre con teclado, Escape lo cierra y el foco vuelve a la fila.
+- [X] **Atrás** del navegador cierra el panel abierto.
+- [X] A 375 px se ven tarjetas, sin desplazamiento horizontal.
+- [X] Un mismo estudiante en varias filas no repite peticiones de nombre (caché de SPEC 07).
 
 ## Decisiones
 
