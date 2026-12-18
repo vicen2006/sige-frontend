@@ -1,0 +1,43 @@
+<nav aria-label="Paginación" class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 text-sige-tapa">
+  <p class="rango" aria-live="polite">
+    Mostrando {{ desde() }}–{{ hasta() }} de {{ totalElementos() }} {{ elementos() }}
+  </p>
+
+  <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
+    <div class="flex items-center gap-2">
+      <label [for]="idTamano" class="text-sm">Por página</label>
+      <select
+        #selector
+        [id]="idTamano"
+        class="tamano min-h-11 rounded-sm border border-sige-tapa/60 bg-sige-blanco px-2"
+        (change)="elegirTamano(selector.value)"
+      >
+        @for (opcion of tamanos(); track opcion) {
+          <option [value]="opcion" [selected]="opcion === tamano()">{{ opcion }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        class="anterior inline-flex min-h-11 items-center gap-1 rounded-sm px-3 font-medium text-sige-tinta hover:bg-sige-tinta/5"
+        [attr.aria-disabled]="esPrimera()"
+        (click)="anterior()"
+      >
+        <span class="icono icono-anterior" aria-hidden="true"></span>
+        Anterior
+      </button>
+      <span class="pagina text-sm whitespace-nowrap">Página {{ pagina() }} de {{ paginas() }}</span>
+      <button
+        type="button"
+        class="siguiente inline-flex min-h-11 items-center gap-1 rounded-sm px-3 font-medium text-sige-tinta hover:bg-sige-tinta/5"
+        [attr.aria-disabled]="esUltima()"
+        (click)="siguiente()"
+      >
+        Siguiente
+        <span class="icono icono-siguiente" aria-hidden="true"></span>
+      </button>
+    </div>
+  </div>
+</nav>
