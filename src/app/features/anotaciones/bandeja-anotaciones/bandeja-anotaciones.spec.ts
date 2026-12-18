@@ -1,3 +1,5 @@
+import { Location } from '@angular/common';
+import { provideLocationMocks } from '@angular/common/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -49,6 +51,8 @@ describe('BandejaAnotaciones', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: 'anotaciones', component: BandejaAnotaciones }]),
+        // Historial en memoria: Location.back() funciona como el botón Atrás.
+        provideLocationMocks(),
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: PersonasService, useValue: personas },
@@ -98,7 +102,9 @@ describe('BandejaAnotaciones', () => {
   /** Como `responder`, para una petición que el test ya sacó de la cola para revisarla. */
   async function responderA(harness: RouterTestingHarness, req: TestRequest, cuerpo: Pagina<Anotacion>): Promise<void> {
     req.flush(cuerpo);
-    await harness.fixture.whenStable();
+    // No `whenStable()`: con otra petición pendiente (el detalle) no terminaría.
+    harness.detectChanges();
+    await new Promise((r) => setTimeout(r));
     harness.detectChanges();
   }
 
@@ -349,6 +355,195 @@ describe('BandejaAnotaciones', () => {
       expect(url()).toBe('/anotaciones?pagina=4&estado=ANULADA');
       expect(el.querySelector('app-estado-vacio')).not.toBeNull();
       expect(el.querySelector('app-paginacion')).toBeNull();
+    });
+  });
+
+  describe('detalle', () => {
+    const url = () => TestBed.inject(Router).url;
+    const panel = () => document.querySelector<HTMLElement>('[role="dialog"]');
+    const fila = (el: HTMLElement, id: number) => el.querySelector<HTMLTableRowElement>(`tr[data-anotacion="${id}"]`)!;
+    const urlDetalle = (id: number) => `/api/anotaciones/anotaciones/${id}`;
+
+    function escape(): void {
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    }
+
+    async function conTabla(ruta = '/anotaciones') {
+      const { harness, el } = await abrir(ruta);
+      await responder(
+        harness,
+        pagina([
+          anotacion(1, { descripcion: 'Llegó tarde tres veces.' }),
+          anotacion(2, { estado: 'ANULADA', motivoAnulacion: 'Se registró en el curso equivocado.' }),
+        ]),
+      );
+      return { harness, el };
+    }
+
+    /** Deja correr `afterNextRender` (foco) tras un cambio. */
+    async function asentar(harness: RouterTestingHarness): Promise<void> {
+      harness.detectChanges();
+      await new Promise((r) => setTimeout(r));
+      harness.detectChanges();
+    }
+
+    it('un clic en la fila abre el panel con la anotación cargada, sin pedirla', async () => {
+      const { harness, el } = await conTabla();
+      await tras(harness, () => fila(el, 1).click());
+
+      expect(url()).toBe('/anotaciones?anotacion=1');
+      http.expectNone(urlDetalle(1));
+      expect(panel()).not.toBeNull();
+      expect(panel()!.querySelector('.descripcion')!.textContent).toContain('Llegó tarde tres veces.');
+    });
+
+    it('el panel es un diálogo modal con nombre', async () => {
+      const { harness, el } = await conTabla();
+      await tras(harness, () => fila(el, 1).click());
+
+      const dialogo = panel()!;
+      expect(dialogo.getAttribute('aria-modal')).toBe('true');
+      const titulo = document.getElementById(dialogo.getAttribute('aria-labelledby')!)!;
+      expect(titulo.textContent!.trim()).toBe('Anotación');
+    });
+
+    it.each(['Enter', ' '])('la tecla "%s" sobre la fila abre el panel', async (tecla) => {
+      const { harness, el } = await conTabla();
+      const objetivo = fila(el, 1);
+      expect(objetivo.tabIndex).toBe(0);
+      await tras(harness, () => objetivo.dispatchEvent(new KeyboardEvent('keydown', { key: tecla, bubbles: true })));
+      expect(url()).toBe('/anotaciones?anotacion=1');
+    });
+
+    it('Enter sobre "Ver solo a este estudiante" no abre el panel', async () => {
+      const { el } = await conTabla();
+      el.querySelector('tbody button.ver-estudiante')!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+      );
+      expect(url()).toBe('/anotaciones');
+    });
+
+    it('abrir conserva filtros, página y tamaño', async () => {
+      const { harness, el } = await abrir('/anotaciones?estado=TODAS&pagina=2&tamano=50');
+      await responder(harness, { ...pagina([anotacion(7)]), pagina: 1, tamano: 50, totalElementos: 60, totalPaginas: 2 });
+      await tras(harness, () => fila(el, 7).click());
+      expect(url()).toBe('/anotaciones?estado=TODAS&pagina=2&tamano=50&anotacion=7');
+    });
+
+    it('muestra el motivo de anulación de una ANULADA', async () => {
+      const { harness, el } = await conTabla();
+      await tras(harness, () => fila(el, 2).click());
+      expect(panel()!.querySelector('.etiqueta-anulada')!.textContent!.trim()).toBe('Anulada');
+      expect(panel()!.querySelector('.motivo')!.textContent).toContain('Se registró en el curso equivocado.');
+    });
+
+    it('desde la URL la pide fresca aunque esté en la página', async () => {
+      const { harness } = await conTabla('/anotaciones?anotacion=1');
+      http.expectOne(urlDetalle(1)).flush(anotacion(1, { descripcion: 'Versión del servidor.' }));
+      await asentar(harness);
+      expect(panel()!.querySelector('.descripcion')!.textContent).toContain('Versión del servidor.');
+    });
+
+    it('desde la URL pide la anotación por id si no está en la página', async () => {
+      const { harness } = await abrir('/anotaciones?anotacion=99');
+      peticion().flush(pagina([anotacion(1)]));
+      harness.detectChanges();
+
+      const req = http.expectOne(urlDetalle(99));
+      expect(req.request.method).toBe('GET');
+      req.flush(anotacion(99, { descripcion: 'Anotación de otra página.' }));
+      await asentar(harness);
+      expect(panel()!.querySelector('.descripcion')!.textContent).toContain('Anotación de otra página.');
+    });
+
+    it('un 404 muestra "No encontramos esta anotación"', async () => {
+      const { harness } = await abrir('/anotaciones?anotacion=99');
+      peticion().flush(pagina([anotacion(1)]));
+      harness.detectChanges();
+      http.expectOne(urlDetalle(99)).flush(null, { status: 404, statusText: 'Not Found' });
+      await asentar(harness);
+      expect(panel()!.querySelector('.no-encontrada')!.textContent!.trim()).toBe('No encontramos esta anotación');
+    });
+
+    it('otro error muestra EstadoError y Reintentar vuelve a pedir', async () => {
+      const { harness } = await abrir('/anotaciones?anotacion=99');
+      peticion().flush(pagina([anotacion(1)]));
+      harness.detectChanges();
+      http.expectOne(urlDetalle(99)).flush(null, { status: 500, statusText: 'Error' });
+      await asentar(harness);
+
+      const error = panel()!.querySelector('app-estado-error')!;
+      expect(error.querySelector('h2')!.textContent!.trim()).toBe('No pudimos cargar la anotación');
+      error.querySelector<HTMLButtonElement>('button')!.click();
+      harness.detectChanges();
+      http.expectOne(urlDetalle(99)).flush(anotacion(99));
+      await asentar(harness);
+      expect(panel()!.querySelector('.descripcion')).not.toBeNull();
+    });
+
+    it('Escape cierra el panel y el foco vuelve a la fila', async () => {
+      const { harness, el } = await conTabla();
+      fila(el, 1).focus();
+      await tras(harness, () => fila(el, 1).click());
+      await asentar(harness);
+      expect(panel()!.contains(document.activeElement)).toBe(true);
+
+      await tras(harness, escape);
+      await asentar(harness);
+      expect(url()).toBe('/anotaciones');
+      expect(panel()).toBeNull();
+      expect(document.activeElement).toBe(fila(el, 1));
+    });
+
+    it('Cerrar cierra el panel y el foco vuelve a la fila', async () => {
+      const { harness, el } = await conTabla();
+      await tras(harness, () => fila(el, 2).click());
+      const cerrar = panel()!.querySelector<HTMLButtonElement>('button.cerrar')!;
+      expect(cerrar.textContent!.trim()).toBe('Cerrar');
+
+      await tras(harness, () => cerrar.click());
+      await asentar(harness);
+      expect(panel()).toBeNull();
+      expect(document.activeElement).toBe(fila(el, 2));
+    });
+
+    it('un clic fuera cierra el panel', async () => {
+      const { harness, el } = await conTabla();
+      await tras(harness, () => fila(el, 1).click());
+      await tras(harness, () => document.querySelector<HTMLElement>('.cdk-overlay-backdrop')!.click());
+      expect(url()).toBe('/anotaciones');
+      expect(panel()).toBeNull();
+    });
+
+    it('abierto desde la URL, al cerrar el foco va al título', async () => {
+      const { harness, el } = await conTabla('/anotaciones?anotacion=1');
+      http.expectOne(urlDetalle(1)).flush(anotacion(1));
+      await asentar(harness);
+      await tras(harness, escape);
+      await asentar(harness);
+      expect(document.activeElement).toBe(el.querySelector('h1'));
+    });
+
+    it('Atrás del navegador cierra el panel', async () => {
+      const { harness, el } = await conTabla();
+      await tras(harness, () => fila(el, 1).click());
+      expect(panel()).not.toBeNull();
+      // En la aplicación lo activa el arranque; en la prueba hay que pedirlo para que el router escuche Atrás.
+      TestBed.inject(Router).setUpLocationChangeListener();
+
+      await tras(harness, () => TestBed.inject(Location).back());
+      expect(url()).toBe('/anotaciones');
+      expect(panel()).toBeNull();
+    });
+
+    it('"Ver solo a este estudiante" en el panel fija el filtro y cierra el panel', async () => {
+      const { harness, el } = await conTabla();
+      await tras(harness, () => fila(el, 1).click());
+
+      await tras(harness, () => panel()!.querySelector<HTMLButtonElement>('button.ver-estudiante')!.click());
+      expect(url()).toBe('/anotaciones?estudiante=30');
+      expect(panel()).toBeNull();
+      expect(peticion().request.params.get('estudianteId')).toBe('30');
     });
   });
 

@@ -21,6 +21,17 @@ button:focus-visible {
   outline-offset: 2px;
 }
 
+/* Hacia adentro: el contenedor de la tabla recorta lo que sobresale. */
+.fila:focus-visible {
+  outline: 2px solid var(--color-sige-tinta);
+  outline-offset: -2px;
+}
+
+/* La fila recibe el foco por código al cerrar el panel; con ratón no se marca. */
+.fila:focus:not(:focus-visible) {
+  outline: none;
+}
+
 th,
 td {
   vertical-align: middle;

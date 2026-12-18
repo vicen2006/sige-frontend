@@ -52,7 +52,14 @@
         </thead>
         <tbody>
           @for (a of resultado.contenido; track a.id) {
-            <tr class="fila border-b border-sige-tinta/15 last:border-b-0">
+            <tr
+              tabindex="0"
+              class="fila cursor-pointer border-b border-sige-tinta/15 last:border-b-0 hover:bg-sige-tinta/5"
+              [attr.data-anotacion]="a.id"
+              [attr.aria-describedby]="idAyudaFila"
+              (click)="abrirDetalle(a.id)"
+              (keydown)="alPresionarTeclaEnFila($event, a.id)"
+            >
               <td class="estudiante px-4 py-3">
                 <div class="flex flex-col items-start">
                   <app-persona-nombre [attr.id]="'estudiante-' + a.id" [estudianteId]="a.estudianteId" />
@@ -61,7 +68,7 @@
                       type="button"
                       class="ver-estudiante -ml-2 inline-flex min-h-11 items-center rounded-sm px-2 text-sm font-medium text-sige-tinta underline-offset-4 hover:bg-sige-tinta/5 hover:underline"
                       [attr.aria-describedby]="'estudiante-' + a.id"
-                      (click)="verSoloEstudiante(a.estudianteId)"
+                      (click)="$event.stopPropagation(); verSoloEstudiante(a.estudianteId)"
                     >
                       Ver solo a este estudiante
                     </button>
@@ -99,6 +106,7 @@
           }
         </tbody>
       </table>
+      <p [id]="idAyudaFila" class="sr-only">Presiona Enter para ver el detalle.</p>
     </div>
 
     <app-paginacion
@@ -114,3 +122,10 @@
     />
   }
 }
+
+<app-detalle-anotacion
+  [anotacionId]="anotacionId()"
+  [cargada]="anotacionCargada()"
+  (cerrar)="cerrarDetalle()"
+  (verEstudiante)="verSoloEstudiante($event)"
+/>

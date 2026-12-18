@@ -1,4 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Params, Router } from '@angular/router';
 import { map } from 'rxjs';
@@ -16,6 +28,7 @@ import {
   ETIQUETA_GRAVEDAD,
   formatearFechaHora,
 } from '../anotaciones.formato';
+import { DetalleAnotacion } from '../detalle-anotacion/detalle-anotacion';
 import { BarraFiltros } from '../filtros-anotaciones/filtros-anotaciones';
 import { aQueryParams, hayFiltros, leerFiltros, rangoDeFechasInvalido, TAMANOS_PAGINA } from '../filtros-url';
 
@@ -31,7 +44,7 @@ const MAXIMO_FILAS_ESQUELETO = 10;
 /** Todas las anotaciones del establecimiento (INSPECTOR y DIRECTIVO), en solo lectura. La vista vive en la URL. */
 @Component({
   selector: 'app-bandeja-anotaciones',
-  imports: [BarraFiltros, EstadoCarga, EstadoError, EstadoVacio, Paginacion, PersonaNombre],
+  imports: [BarraFiltros, DetalleAnotacion, EstadoCarga, EstadoError, EstadoVacio, Paginacion, PersonaNombre],
   templateUrl: './bandeja-anotaciones.html',
   styleUrl: './bandeja-anotaciones.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,6 +53,9 @@ export class BandejaAnotaciones {
   private readonly servicio = inject(AnotacionesService);
   private readonly ruta = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly titulo = viewChild.required<ElementRef<HTMLHeadingElement>>('titulo');
 
   private readonly vista = toSignal(this.ruta.queryParamMap.pipe(map(leerFiltros)), { requireSync: true });
 
@@ -72,6 +88,20 @@ export class BandejaAnotaciones {
     return totalPaginas > 0 && this.pagina() > totalPaginas ? totalPaginas : null;
   });
 
+  protected readonly anotacionId = computed(() => this.vista().anotacionId);
+  /** Fila que abrió el panel; `null` si se abrió desde la URL (enlace compartido, recarga, Adelante). */
+  private readonly filaQueAbrio = signal<number | null>(null);
+  /**
+   * Abierta desde una fila, el panel usa lo que ya está en la tabla. Desde la URL no hay fila: el panel
+   * la pide fresca por id.
+   */
+  protected readonly anotacionCargada = computed(() => {
+    const id = this.anotacionId();
+    if (id === null || id !== this.filaQueAbrio() || !this.anotaciones.hasValue()) return undefined;
+    return this.anotaciones.value().contenido.find((a) => a.id === id);
+  });
+  protected readonly idAyudaFila = 'bandeja-anotaciones-ayuda-fila';
+
   protected readonly tamanos = TAMANOS_PAGINA;
   protected readonly categoria = ETIQUETA_CATEGORIA;
   protected readonly gravedad = ETIQUETA_GRAVEDAD;
@@ -94,6 +124,46 @@ export class BandejaAnotaciones {
       if (ultima === null) return;
       untracked(() => this.navegar(aQueryParams(this.filtros(), ultima, this.tamano()), true));
     });
+
+    // Se cierre como se cierre el panel (Cerrar, Escape, clic fuera, Atrás), el foco vuelve a la fila que lo
+    // abrió; si no hay (se abrió desde la URL o la fila ya no está), al título de la página.
+    let abierta: number | null = null;
+    effect(() => {
+      const id = this.anotacionId();
+      untracked(() => {
+        if (abierta !== null && id === null) this.devolverFoco(abierta);
+        abierta = id;
+      });
+    });
+  }
+
+  protected abrirDetalle(id: number): void {
+    this.filaQueAbrio.set(id);
+    this.navegar({ ...aQueryParams(this.filtros(), this.pagina(), this.tamano()), anotacion: String(id) });
+  }
+
+  protected cerrarDetalle(): void {
+    this.navegar(aQueryParams(this.filtros(), this.pagina(), this.tamano()));
+  }
+
+  /** Enter o Espacio sobre la fila (no sobre un botón dentro de ella) abren el detalle. */
+  protected alPresionarTeclaEnFila(evento: KeyboardEvent, id: number): void {
+    if (evento.target !== evento.currentTarget || (evento.key !== 'Enter' && evento.key !== ' ')) return;
+    evento.preventDefault();
+    this.abrirDetalle(id);
+  }
+
+  private devolverFoco(cerrada: number): void {
+    const fila = this.filaQueAbrio() === cerrada ? cerrada : null;
+    this.filaQueAbrio.set(null);
+    afterNextRender(
+      () => {
+        const destino =
+          fila === null ? null : this.host.nativeElement.querySelector<HTMLElement>(`tr[data-anotacion="${fila}"]`);
+        (destino ?? this.titulo().nativeElement).focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   /** Cada cambio de filtro vuelve a la página 1 y conserva el tamaño. */
