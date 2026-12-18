@@ -10,13 +10,13 @@
 />
 
 <!-- Cargando va primero: al reintentar se ve el esqueleto, no el error anterior. -->
-@if (anotaciones.isLoading()) {
+@if (anotaciones.isLoading() || paginaCorregida() !== null) {
   <app-estado-carga [filas]="filasEsqueleto()" etiqueta="Cargando anotaciones…" />
 } @else if (anotaciones.error(); as error) {
   <app-estado-error [error]="error" titulo="No pudimos cargar las anotaciones" (reintentar)="anotaciones.reload()" />
 } @else if (anotaciones.hasValue()) {
-  @let pagina = anotaciones.value();
-  @if (pagina.contenido.length === 0) {
+  @let resultado = anotaciones.value();
+  @if (resultado.contenido.length === 0) {
     @if (hayFiltros()) {
       <app-estado-vacio
         titulo="Ninguna anotación coincide con los filtros"
@@ -51,7 +51,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (a of pagina.contenido; track a.id) {
+          @for (a of resultado.contenido; track a.id) {
             <tr class="fila border-b border-sige-tinta/15 last:border-b-0">
               <td class="estudiante px-4 py-3">
                 <div class="flex flex-col items-start">
@@ -100,5 +100,17 @@
         </tbody>
       </table>
     </div>
+
+    <app-paginacion
+      class="mt-4"
+      elementos="anotaciones"
+      [pagina]="resultado.pagina + 1"
+      [tamano]="tamano()"
+      [totalElementos]="resultado.totalElementos"
+      [totalPaginas]="resultado.totalPaginas"
+      [tamanos]="tamanos"
+      (cambiarPagina)="irAPagina($event)"
+      (cambiarTamano)="cambiarTamano($event)"
+    />
   }
 }

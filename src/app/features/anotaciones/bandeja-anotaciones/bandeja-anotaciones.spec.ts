@@ -92,7 +92,12 @@ describe('BandejaAnotaciones', () => {
   }
 
   async function responder(harness: RouterTestingHarness, cuerpo: Pagina<Anotacion>): Promise<void> {
-    peticion().flush(cuerpo);
+    await responderA(harness, peticion(), cuerpo);
+  }
+
+  /** Como `responder`, para una petición que el test ya sacó de la cola para revisarla. */
+  async function responderA(harness: RouterTestingHarness, req: TestRequest, cuerpo: Pagina<Anotacion>): Promise<void> {
+    req.flush(cuerpo);
     await harness.fixture.whenStable();
     harness.detectChanges();
   }
@@ -232,6 +237,118 @@ describe('BandejaAnotaciones', () => {
       await tras(harness, () => el.querySelector<HTMLButtonElement>('button.quitar-estudiante')!.click());
       expect(url()).toBe('/anotaciones?estado=TODAS');
       expect(peticion().request.params.has('estudianteId')).toBe(false);
+    });
+  });
+
+  describe('paginación', () => {
+    const url = () => TestBed.inject(Router).url;
+
+    /** Página `numero` (1-based) de un total de 135 anotaciones. */
+    function paginaDe135(numero: number, tamano = 20): Pagina<Anotacion> {
+      const totalPaginas = Math.ceil(135 / tamano);
+      const enEsta = numero < totalPaginas ? tamano : 135 - (totalPaginas - 1) * tamano;
+      const contenido = Array.from({ length: enEsta }, (_, i) => anotacion((numero - 1) * tamano + i + 1));
+      return { contenido, pagina: numero - 1, tamano, totalElementos: 135, totalPaginas };
+    }
+
+    const rango = (el: HTMLElement) => el.querySelector('app-paginacion .rango')!.textContent!.replace(/\s+/g, ' ').trim();
+
+    it('muestra el rango de la primera página y Siguiente pasa a la segunda', async () => {
+      const { harness, el } = await abrir();
+      await responder(harness, paginaDe135(1));
+      expect(rango(el)).toBe('Mostrando 1–20 de 135 anotaciones');
+      expect(el.querySelectorAll('tbody tr')).toHaveLength(20);
+
+      await tras(harness, () => el.querySelector<HTMLButtonElement>('app-paginacion button.siguiente')!.click());
+      expect(url()).toBe('/anotaciones?pagina=2');
+      const segunda = peticion();
+      expect(segunda.request.params.get('page')).toBe('1');
+      await responderA(harness, segunda, paginaDe135(2));
+      expect(rango(el)).toBe('Mostrando 21–40 de 135 anotaciones');
+    });
+
+    it('Siguiente y Anterior cambian la URL y la petición', async () => {
+      const { harness, el } = await abrir('/anotaciones?pagina=3');
+      const primera = peticion();
+      expect(primera.request.params.get('page')).toBe('2');
+      await responderA(harness, primera, paginaDe135(3));
+      expect(rango(el)).toBe('Mostrando 41–60 de 135 anotaciones');
+
+      await tras(harness, () => el.querySelector<HTMLButtonElement>('app-paginacion button.anterior')!.click());
+      expect(url()).toBe('/anotaciones?pagina=2');
+      const segunda = peticion();
+      expect(segunda.request.params.get('page')).toBe('1');
+      await responderA(harness, segunda, paginaDe135(2));
+      expect(rango(el)).toBe('Mostrando 21–40 de 135 anotaciones');
+    });
+
+    it('la última página muestra el resto', async () => {
+      const { harness, el } = await abrir('/anotaciones?pagina=7');
+      await responder(harness, paginaDe135(7));
+      expect(rango(el)).toBe('Mostrando 121–135 de 135 anotaciones');
+      expect(el.querySelectorAll('tbody tr')).toHaveLength(15);
+      expect(el.querySelector('app-paginacion button.siguiente')!.getAttribute('aria-disabled')).toBe('true');
+    });
+
+    it.each([50, 100])('elegir tamaño %i vuelve a la página 1 y pide ese tamaño', async (tamano) => {
+      const { harness, el } = await abrir('/anotaciones?pagina=3&estado=TODAS');
+      await responder(harness, paginaDe135(3));
+
+      const selector = el.querySelector<HTMLSelectElement>('app-paginacion select')!;
+      await tras(harness, () => {
+        selector.value = String(tamano);
+        selector.dispatchEvent(new Event('change'));
+      });
+      expect(url()).toBe(`/anotaciones?estado=TODAS&tamano=${tamano}`);
+      const req = peticion();
+      expect(req.request.params.get('page')).toBe('0');
+      expect(req.request.params.get('size')).toBe(String(tamano));
+      await responderA(harness, req, paginaDe135(1, tamano));
+      expect(el.querySelectorAll('tbody tr')).toHaveLength(tamano === 50 ? 50 : 100);
+    });
+
+    it('cambiar un filtro vuelve a la página 1 y conserva el tamaño', async () => {
+      const { harness, el } = await abrir('/anotaciones?pagina=3&tamano=50');
+      await responder(harness, paginaDe135(3, 50));
+
+      const estado = el.querySelector<HTMLSelectElement>('select.estado')!;
+      await tras(harness, () => {
+        estado.value = 'ANULADA';
+        estado.dispatchEvent(new Event('change'));
+      });
+      expect(url()).toBe('/anotaciones?estado=ANULADA&tamano=50');
+      expect(peticion().request.params.get('page')).toBe('0');
+    });
+
+    it('una página fuera de rango se corrige a la última con replaceUrl', async () => {
+      const navegar = vi.spyOn(TestBed.inject(Router), 'navigate');
+      const { harness, el } = await abrir('/anotaciones?pagina=12');
+      const fueraDeRango = peticion();
+      expect(fueraDeRango.request.params.get('page')).toBe('11');
+
+      const corregida = navegaciones();
+      fueraDeRango.flush({ contenido: [], pagina: 11, tamano: 20, totalElementos: 135, totalPaginas: 7 });
+      await corregida;
+      harness.detectChanges();
+
+      expect(url()).toBe('/anotaciones?pagina=7');
+      expect(navegar).toHaveBeenCalledWith([], expect.objectContaining({ replaceUrl: true }));
+      // Mientras se corrige no aparece el vacío: sigue el esqueleto.
+      expect(el.querySelector('app-estado-vacio')).toBeNull();
+      expect(el.querySelector('app-estado-carga')).not.toBeNull();
+
+      const ultima = peticion();
+      expect(ultima.request.params.get('page')).toBe('6');
+      await responderA(harness, ultima, paginaDe135(7));
+      expect(rango(el)).toBe('Mostrando 121–135 de 135 anotaciones');
+    });
+
+    it('sin resultados una página alta no se corrige: se ve el vacío', async () => {
+      const { harness, el } = await abrir('/anotaciones?pagina=4&estado=ANULADA');
+      await responder(harness, { contenido: [], pagina: 3, tamano: 20, totalElementos: 0, totalPaginas: 0 });
+      expect(url()).toBe('/anotaciones?pagina=4&estado=ANULADA');
+      expect(el.querySelector('app-estado-vacio')).not.toBeNull();
+      expect(el.querySelector('app-paginacion')).toBeNull();
     });
   });
 
