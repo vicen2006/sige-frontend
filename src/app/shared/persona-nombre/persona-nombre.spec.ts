@@ -4,7 +4,7 @@ import { Observable, Subject } from 'rxjs';
 import { vi } from 'vitest';
 import { NombrePersona } from '../../core/personas/personas.models';
 import { PersonasService } from '../../core/personas/personas.service';
-import { PersonaNombre } from './persona-nombre';
+import { LIMITADOR_NOMBRES, PersonaNombre } from './persona-nombre';
 
 const NOMBRE: NombrePersona = {
   personaId: 12,
@@ -119,6 +119,27 @@ describe('PersonaNombre', () => {
 
     await resolver(fixture, OTRO);
     expect(el(fixture).querySelector('.nombre')!.textContent!.trim()).toBe('Pedro Soto');
+  });
+
+  it('en espera no pide el nombre y muestra el esqueleto; al salir de espera lo pide', async () => {
+    const fixture = await crear({ estudianteId: 5, enEspera: true });
+    expect(servicio.porEstudianteId).not.toHaveBeenCalled();
+    expect(el(fixture).querySelector('.esqueleto')).not.toBeNull();
+
+    fixture.componentRef.setInput('enEspera', false);
+    await refrescar(fixture);
+    expect(servicio.porEstudianteId).toHaveBeenCalledWith(5);
+    await resolver(fixture, NOMBRE);
+    expect(el(fixture).querySelector('.nombre')!.textContent!.trim()).toBe('María José de la Fuente Rojas');
+  });
+
+  it('con LIMITADOR_NOMBRES provisto, el pedido pasa por el limitador', async () => {
+    const limitar = vi.fn(<T>(fuente: Observable<T>) => fuente);
+    TestBed.configureTestingModule({ providers: [{ provide: LIMITADOR_NOMBRES, useValue: { limitar } }] });
+    const fixture = await crear({ estudianteId: 5 });
+    expect(limitar).toHaveBeenCalledTimes(1);
+    await resolver(fixture, NOMBRE);
+    expect(el(fixture).querySelector('.nombre')!.textContent!.trim()).toBe('María José de la Fuente Rojas');
   });
 
   it('con conAvatar en false solo muestra el nombre', async () => {

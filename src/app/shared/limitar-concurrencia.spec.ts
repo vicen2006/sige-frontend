@@ -87,14 +87,26 @@ describe('crearLimitador', () => {
     expect(f.iniciadas).toEqual([0, 1, 2, 3, 5]);
   });
 
-  it('cancelar un pedido en curso libera su cupo', () => {
+  it('cancelar un pedido en curso libera su cupo', async () => {
     const limitador = crearLimitador(4);
     const f = crearFuentes(5);
     const subs = f.fuentes.map((fuente) => limitador.limitar(fuente).subscribe());
 
     subs[1].unsubscribe();
+    await Promise.resolve();
     expect(f.iniciadas).toEqual([0, 1, 2, 3, 4]);
     expect(f.activas()).toBe(4);
+  });
+
+  it('cancelar un lote completo no arranca ninguno de sus pedidos en cola', async () => {
+    const limitador = crearLimitador(4);
+    const f = crearFuentes(6);
+    const subs = f.fuentes.map((fuente) => limitador.limitar(fuente).subscribe());
+
+    subs.forEach((s) => s.unsubscribe());
+    await Promise.resolve();
+    expect(f.iniciadas).toEqual([0, 1, 2, 3]);
+    expect(f.activas()).toBe(0);
   });
 
   it('un error libera el cupo y llega al suscriptor', () => {

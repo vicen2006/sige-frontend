@@ -1,4 +1,4 @@
-import { finalize, Observable, Subscription } from 'rxjs';
+import { finalize, Observable, Subscription, tap } from 'rxjs';
 
 /** Un pedido en espera o en curso: arranca su fuente cuando hay cupo. */
 interface Pedido {
@@ -30,20 +30,30 @@ export function crearLimitador(maximo: number): LimitadorConcurrencia {
     limitar<T>(fuente: Observable<T>): Observable<T> {
       return new Observable<T>((suscriptor) => {
         let ejecucion: Subscription | null = null;
+        let termino = false;
 
+        // Al terminar, el siguiente arranca de inmediato. Al cancelar se espera a una microtarea: si se cancela
+        // un lote (las filas de un curso al cambiar de curso), los pedidos en cola del lote salen antes de
+        // que alguno alcance a arrancar.
         const liberar = () => {
           activos--;
-          siguiente();
+          if (termino) siguiente();
+          else queueMicrotask(siguiente);
         };
 
         const pedido: Pedido = {
           // `finalize` corre después del teardown de la fuente: el siguiente no arranca mientras esta siga abierta.
           iniciar: () => {
-            ejecucion = fuente.pipe(finalize(liberar)).subscribe({
-              next: (valor) => suscriptor.next(valor),
-              error: (error: unknown) => suscriptor.error(error),
-              complete: () => suscriptor.complete(),
-            });
+            ejecucion = fuente
+              .pipe(
+                tap({ complete: () => (termino = true), error: () => (termino = true) }),
+                finalize(liberar),
+              )
+              .subscribe({
+                next: (valor) => suscriptor.next(valor),
+                error: (error: unknown) => suscriptor.error(error),
+                complete: () => suscriptor.complete(),
+              });
           },
         };
 

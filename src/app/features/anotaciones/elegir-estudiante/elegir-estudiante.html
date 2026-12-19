@@ -1,0 +1,101 @@
+<!-- Cargando va primero: al reintentar se ve el esqueleto, no el error anterior. -->
+@if (oferta.isLoading()) {
+  <app-estado-carga class="cursos-cargando" [filas]="2" etiqueta="Cargando cursos…" />
+} @else if (oferta.error(); as error) {
+  <app-estado-error [error]="error" titulo="No pudimos cargar los cursos" (reintentar)="oferta.reload()" />
+} @else if (oferta.hasValue()) {
+  @let datos = oferta.value();
+  @if (datos.periodos.length === 0) {
+    <app-estado-vacio
+      titulo="No hay un año escolar abierto"
+      mensaje="Cuando se abra el año escolar, podrás elegir un curso."
+    />
+  } @else if (datos.cursos.length === 0) {
+    @if (esDocente()) {
+      <app-estado-vacio
+        titulo="No tienes cursos asignados este año"
+        mensaje="Si crees que falta alguno, consulta con la dirección del establecimiento."
+      />
+    } @else {
+      <app-estado-vacio titulo="No hay cursos en este año escolar" mensaje="Cuando se creen cursos, aparecerán aquí." />
+    }
+  } @else {
+    <div class="flex flex-col gap-4">
+      @if (datos.periodos.length > 1) {
+        <div class="campo flex flex-col gap-1">
+          <label [for]="id + '-periodo'" class="text-sm font-medium">Año escolar</label>
+          <select
+            [id]="id + '-periodo'"
+            class="control periodo min-h-11 w-full rounded-sm border border-sige-tapa/60 bg-sige-blanco px-2"
+            (change)="alCambiarPeriodo($any($event.target).value)"
+          >
+            @for (p of datos.periodos; track p.id) {
+              <option [value]="p.id" [selected]="p.id === periodoId()">{{ p.nombreAnio }}</option>
+            }
+          </select>
+        </div>
+      }
+
+      <div class="campo flex flex-col gap-1">
+        <label [for]="id + '-curso'" class="text-sm font-medium">Curso</label>
+        <select
+          [id]="id + '-curso'"
+          class="control curso min-h-11 w-full rounded-sm border border-sige-tapa/60 bg-sige-blanco px-2"
+          (change)="alCambiarCurso($any($event.target).value)"
+        >
+          <option value="" [selected]="curso() === null">Elige un curso</option>
+          @for (c of cursosDelPeriodo(); track c.id) {
+            <option [value]="c.id" [selected]="c.id === curso()?.id">{{ c.nombre }}</option>
+          }
+        </select>
+      </div>
+
+      @if (curso(); as curso) {
+        @if (matriculas.isLoading()) {
+          <app-estado-carga class="estudiantes-cargando" [filas]="filasEsqueleto" etiqueta="Cargando estudiantes…" />
+        } @else if (matriculas.error(); as error) {
+          <app-estado-error [error]="error" titulo="No pudimos cargar los estudiantes" (reintentar)="matriculas.reload()" />
+        } @else if (matriculas.hasValue()) {
+          @if (matriculas.value().length === 0) {
+            <app-estado-vacio
+              titulo="Este curso no tiene estudiantes con matrícula activa"
+              mensaje="Elige otro curso para continuar."
+            />
+          } @else {
+            <!-- En el orden de las matrículas: no hay nombres para ordenar sin pedirlos todos. -->
+            <ul
+              role="list"
+              class="estudiantes rounded-lg border border-sige-tinta/15 bg-sige-blanco"
+              [attr.aria-label]="'Estudiantes de ' + curso.nombre"
+            >
+              @for (m of matriculas.value(); track m.id) {
+                @let elegido = m.estudianteId === estudianteId();
+                <li class="border-b border-sige-tinta/15 last:border-b-0" (appAlEntrarEnPantalla)="marcarVista(m.estudianteId)">
+                  <button
+                    type="button"
+                    class="estudiante flex min-h-11 w-full items-center gap-2 border-l-4 px-3 py-2 text-left hover:bg-sige-tinta/5"
+                    [class.elegido]="elegido"
+                    [attr.aria-current]="elegido ? 'true' : null"
+                    [attr.data-estudiante]="m.estudianteId"
+                    (click)="elegir.emit(m.estudianteId)"
+                  >
+                    <app-persona-nombre
+                      class="min-w-0 flex-1"
+                      [estudianteId]="m.estudianteId"
+                      [enEspera]="!vistas().has(m.estudianteId)"
+                    />
+                    @if (elegido) {
+                      <span class="marca shrink-0 text-sm font-semibold">Elegido</span>
+                    }
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        }
+      } @else {
+        <p class="sin-curso text-sige-tapa">Elige un curso para ver sus estudiantes.</p>
+      }
+    </div>
+  }
+}
