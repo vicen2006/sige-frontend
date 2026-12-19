@@ -11,7 +11,10 @@ export const MENU_POR_ROL: Record<Rol, ItemMenu[]> = {
     { etiqueta: 'Anotaciones', ruta: '/anotaciones', icono: 'sige-anotacion' },
   ],
   ADMINISTRATIVO: [{ etiqueta: 'Inicio', ruta: INICIO_POR_ROL.ADMINISTRATIVO, icono: 'house' }],
-  DOCENTE: [{ etiqueta: 'Inicio', ruta: INICIO_POR_ROL.DOCENTE, icono: 'house' }],
+  DOCENTE: [
+    { etiqueta: 'Inicio', ruta: INICIO_POR_ROL.DOCENTE, icono: 'house' },
+    { etiqueta: 'Anotaciones', ruta: '/anotaciones/estudiantes', icono: 'sige-anotacion' },
+  ],
   INSPECTOR: [
     { etiqueta: 'Inicio', ruta: INICIO_POR_ROL.INSPECTOR, icono: 'house' },
     { etiqueta: 'Anotaciones', ruta: '/anotaciones', icono: 'sige-anotacion' },

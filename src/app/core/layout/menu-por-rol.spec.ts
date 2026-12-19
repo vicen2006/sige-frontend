@@ -24,6 +24,14 @@ describe('MENU_POR_ROL', () => {
       expect(MENU_POR_ROL[rol].some((item) => item.ruta === '/anotaciones')).toBe(false);
     }
   });
+
+  it('DOCENTE tiene "Anotaciones" hacia el historial por estudiante', () => {
+    expect(MENU_POR_ROL.DOCENTE).toContainEqual({
+      etiqueta: 'Anotaciones',
+      ruta: '/anotaciones/estudiantes',
+      icono: 'sige-anotacion',
+    });
+  });
 });
 
 describe('partirMenuMovil', () => {

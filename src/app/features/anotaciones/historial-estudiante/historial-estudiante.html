@@ -1,0 +1,116 @@
+<div class="mb-4 border-b border-sige-tinta/15 pb-4">
+  <h1 #titulo tabindex="-1" class="titulo font-titulo text-3xl font-semibold text-sige-tapa">Historial de anotaciones</h1>
+</div>
+
+@let estudiante = estudianteId();
+<div class="columnas" [class.escritorio]="esEscritorio()">
+  <!--
+    El selector sigue montado en móvil aunque se oculte: valida curso y estudiante de la URL y da el nombre
+    del curso. Oculto, ninguna fila entra en pantalla, así que no pide nombres.
+  -->
+  <section class="selector" aria-label="Elegir estudiante" [hidden]="!esEscritorio() && estudiante !== null">
+    <app-elegir-estudiante
+      [cursoId]="cursoId()"
+      [estudianteId]="estudiante"
+      (cambiarCurso)="cambiarCurso($event)"
+      (elegir)="elegirEstudiante($event)"
+      (corregir)="corregir($event)"
+      (cursoElegido)="curso.set($event)"
+    />
+  </section>
+
+  @if (estudiante !== null) {
+    <section class="historial min-w-0" aria-labelledby="historial-titulo">
+      @if (!esEscritorio()) {
+        <button
+          type="button"
+          class="cambiar-estudiante -ml-2 mb-3 inline-flex min-h-11 items-center gap-1.5 rounded-sm px-2 font-medium text-sige-tinta underline-offset-4 hover:bg-sige-tinta/5 hover:underline"
+          (click)="cambiarEstudiante()"
+        >
+          <span class="icono icono-volver" aria-hidden="true"></span>
+          Cambiar estudiante
+        </button>
+      }
+
+      <div class="encabezado mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <div class="min-w-0">
+          <h2 id="historial-titulo" class="font-titulo text-2xl font-semibold text-sige-tapa">
+            <app-persona-nombre class="estudiante max-w-full" [estudianteId]="estudiante" />
+          </h2>
+          @if (curso(); as c) {
+            <p class="curso mt-1">{{ c.nombre }}</p>
+          }
+        </div>
+        <a
+          routerLink="/anotaciones/nueva"
+          [queryParams]="paramsNueva()"
+          class="nueva inline-flex min-h-11 items-center rounded-sm bg-sige-tinta px-5 font-medium text-sige-blanco hover:bg-sige-tapa"
+        >
+          Nueva anotación
+        </a>
+      </div>
+
+      <!-- Cargando va primero: al reintentar se ve el esqueleto, no el error anterior. -->
+      @if (historial.isLoading()) {
+        <app-estado-carga class="historial-cargando" [filas]="4" etiqueta="Cargando historial…" />
+      } @else if (historial.error(); as error) {
+        <app-estado-error [error]="error" titulo="No pudimos cargar el historial" (reintentar)="historial.reload()" />
+      } @else if (historial.hasValue()) {
+        @if (historial.value().length === 0) {
+          <app-estado-vacio titulo="Este estudiante no tiene anotaciones" mensaje="Cuando registres una, aparecerá aquí.">
+            <a
+              routerLink="/anotaciones/nueva"
+              [queryParams]="paramsNueva()"
+              class="nueva-vacio inline-flex min-h-11 items-center rounded-sm bg-sige-tinta px-5 font-medium text-sige-blanco hover:bg-sige-tapa"
+            >
+              Nueva anotación
+            </a>
+          </app-estado-vacio>
+        } @else {
+          <!-- Una sola superficie con filas de cuaderno (sin tarjetas dentro de tarjetas). -->
+          <ul role="list" class="anotaciones rounded-lg border border-sige-tinta/15 bg-sige-blanco" aria-label="Anotaciones, de la más reciente a la más antigua">
+            @for (a of historial.value(); track a.id) {
+              <li class="border-b border-sige-tinta/15 last:border-b-0">
+                <button
+                  type="button"
+                  class="anotacion flex w-full flex-col items-start gap-1 px-4 py-3 text-left"
+                  [attr.data-anotacion]="a.id"
+                  (click)="abrirDetalle(a.id)"
+                >
+                  <time class="fecha text-sm tabular-nums" [attr.datetime]="a.fechaCreacion">
+                    {{ formatearFecha(a.fechaCreacion) }}
+                  </time>
+                  <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span class="categoria font-semibold">{{ categoria[a.categoria] }}</span>
+                    @if (a.gravedad) {
+                      <span aria-hidden="true">·</span>
+                      <span class="gravedad"><app-gravedad-anotacion [gravedad]="a.gravedad" /></span>
+                    }
+                    <span aria-hidden="true">·</span>
+                    <span class="estado"><app-estado-anotacion [estado]="a.estado" /></span>
+                  </span>
+                  <span class="autor flex min-w-0 max-w-full items-center gap-1.5 text-sm">
+                    <span class="shrink-0">Registrada por</span>
+                    <app-persona-nombre class="min-w-0" [personaRolId]="a.autorPersonaRolId" [conAvatar]="false" />
+                  </span>
+                  <span class="descripcion line-clamp-2 text-pretty">{{ a.descripcion }}</span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      }
+    </section>
+  } @else if (esEscritorio()) {
+    <p class="sin-estudiante self-start rounded-lg border border-dashed border-sige-tinta/30 px-6 py-12 text-center text-lg">
+      Elige un estudiante para ver su historial
+    </p>
+  }
+</div>
+
+<app-detalle-anotacion
+  [anotacionId]="anotacionId()"
+  [cargada]="anotacionCargada()"
+  (cerrar)="cerrarDetalle()"
+  (verEstudiante)="cerrarDetalle()"
+/>

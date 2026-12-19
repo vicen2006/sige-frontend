@@ -51,6 +51,15 @@ export const routes: Routes = [
           import('./features/anotaciones/bandeja-anotaciones/bandeja-anotaciones').then((m) => m.BandejaAnotaciones),
       },
       {
+        path: 'anotaciones/estudiantes',
+        canActivate: [rolGuard('DOCENTE', 'INSPECTOR')],
+        title: 'Historial de anotaciones · SIGE Escolar',
+        loadComponent: () =>
+          import('./features/anotaciones/historial-estudiante/historial-estudiante').then(
+            (m) => m.HistorialEstudiante,
+          ),
+      },
+      {
         path: 'sin-permiso',
         title: 'Sin permiso · SIGE Escolar',
         loadComponent: () => import('./features/sistema/sin-permiso/sin-permiso').then((m) => m.SinPermiso),
