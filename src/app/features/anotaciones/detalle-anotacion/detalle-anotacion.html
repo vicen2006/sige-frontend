@@ -13,7 +13,7 @@
       <button
         type="button"
         class="cerrar -mr-2 inline-flex min-h-11 items-center gap-1.5 rounded-sm px-3 font-medium text-sige-tinta hover:bg-sige-tinta/5"
-        (click)="cerrar.emit()"
+        (click)="pedirCierre()"
       >
         <span class="icono-cerrar" aria-hidden="true"></span>
         Cerrar
@@ -21,6 +21,15 @@
     </div>
 
     <div class="flex-1 overflow-y-auto px-6 py-5">
+      <div role="status">
+        @if (aviso(); as texto) {
+          <p class="aviso mb-5 flex items-start gap-2 rounded-sm border border-sige-tinta/30 bg-sige-tinta/5 p-3 font-medium">
+            <span class="icono icono-hecho mt-0.5 shrink-0 text-sige-tinta" aria-hidden="true"></span>
+            {{ texto }}
+          </p>
+        }
+      </div>
+
       @if (anotacion(); as a) {
         <dl class="detalle grid grid-cols-[auto_1fr] gap-x-6 gap-y-3">
           <dt class="text-sm font-semibold">Estudiante</dt>
@@ -44,12 +53,86 @@
           </dd>
         </dl>
 
-        <h3 class="mt-6 text-sm font-semibold">Descripción</h3>
-        <p class="descripcion mt-1 whitespace-pre-line text-pretty">{{ a.descripcion }}</p>
+        @if (editando()) {
+          <!-- Sin FormGroup no hay `ngSubmit`: se evita el envío nativo a mano. -->
+          <form
+            class="edicion mt-6 grid gap-1.5"
+            novalidate
+            (submit)="$event.preventDefault(); guardarEdicion(a.id)"
+            [attr.aria-busy]="guardando()"
+          >
+            <label [for]="idEdicion" class="text-sm font-semibold">Descripción</label>
+            <textarea
+              #edicion
+              [id]="idEdicion"
+              [formControl]="descripcion"
+              rows="6"
+              class="control w-full rounded-sm border border-sige-tapa/60 bg-sige-blanco px-3 py-2 text-sige-tapa"
+              [attr.aria-invalid]="descripcionInvalida() ? 'true' : null"
+              [attr.aria-describedby]="(descripcionInvalida() ? idEdicion + '-error ' : '') + idEdicion + '-contador'"
+            ></textarea>
+            <p
+              [id]="idEdicion + '-contador'"
+              class="contador text-sm tabular-nums"
+              [class.text-sige-rojo-alerta]="descripcionMuyLarga()"
+              [attr.aria-live]="avisarContador() ? 'polite' : null"
+            >
+              {{ largo() }} de {{ maximo }} caracteres
+            </p>
+            @if (descripcionInvalida()) {
+              <p [id]="idEdicion + '-error'" class="error-campo flex items-start gap-2 text-sige-rojo-alerta">
+                <span class="icono icono-alerta mt-0.5 shrink-0" aria-hidden="true"></span>
+                {{ descripcionMuyLarga() ? 'La descripción no puede superar los 1000 caracteres' : 'Escribe una descripción' }}
+              </p>
+            }
+
+            <div role="alert">
+              @if (errorEdicion(); as mensaje) {
+                <p class="error-edicion mt-2 flex items-start gap-2 rounded-sm border border-sige-rojo-alerta p-3 text-sige-rojo-alerta">
+                  <span class="icono icono-alerta mt-0.5 shrink-0" aria-hidden="true"></span>
+                  {{ mensaje }}
+                </p>
+              }
+            </div>
+
+            <div class="mt-3 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                class="cancelar-edicion inline-flex min-h-11 items-center justify-center rounded-sm border border-sige-tinta bg-sige-blanco px-5 font-medium text-sige-tinta hover:bg-sige-tinta/5"
+                (click)="cancelarEdicion()"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                class="guardar-edicion inline-flex min-h-11 items-center justify-center rounded-sm bg-sige-tinta px-5 font-medium text-sige-blanco hover:bg-sige-tapa disabled:cursor-not-allowed disabled:opacity-85"
+                [disabled]="guardando() || sinCambios()"
+              >
+                {{ guardando() ? 'Guardando…' : 'Guardar cambios' }}
+              </button>
+            </div>
+          </form>
+        } @else {
+          <h3 class="mt-6 text-sm font-semibold">Descripción</h3>
+          <p class="descripcion mt-1 whitespace-pre-line text-pretty">{{ a.descripcion }}</p>
+        }
 
         @if (a.estado === 'ANULADA') {
           <h3 class="mt-6 text-sm font-semibold">Motivo de anulación</h3>
           <p class="motivo mt-1 whitespace-pre-line text-pretty">{{ a.motivoAnulacion ?? '—' }}</p>
+        }
+
+        <!-- Sin permiso (rol, autoría o ANULADA) las acciones no aparecen: no se muestran deshabilitadas. -->
+        @if (puedeEditar() && !editando()) {
+          <div class="acciones mt-8 flex flex-wrap gap-3 border-t border-sige-tinta/15 pt-5">
+            <button
+              type="button"
+              class="modificar inline-flex min-h-11 items-center rounded-sm border border-sige-tinta bg-sige-blanco px-4 font-medium text-sige-tinta hover:bg-sige-tinta/5"
+              (click)="empezarEdicion(a.descripcion)"
+            >
+              Modificar descripción
+            </button>
+          </div>
         }
 
         <button

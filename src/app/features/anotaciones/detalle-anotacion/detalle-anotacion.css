@@ -29,7 +29,36 @@ button:focus-visible {
   overflow-wrap: anywhere;
 }
 
-/* Icono del kit (public/iconos-ui) teñido con el color del texto. */
+textarea {
+  font: inherit;
+}
+
+.control:focus-visible {
+  outline: 2px solid var(--color-sige-tinta);
+  outline-offset: 2px;
+}
+
+.control[aria-invalid='true'] {
+  border-color: var(--color-sige-rojo-alerta);
+}
+
+/* Iconos del kit (public/iconos-ui) teñidos con el color del texto. */
+.icono {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  background: currentColor;
+  mask: var(--icono) center / contain no-repeat;
+}
+
+.icono-alerta {
+  --icono: url('/iconos-ui/circle-alert.svg');
+}
+
+.icono-hecho {
+  --icono: url('/iconos-ui/circle-check.svg');
+}
+
 .icono-cerrar {
   display: inline-block;
   width: 1.25rem;
