@@ -1,0 +1,79 @@
+:host {
+  display: block;
+}
+
+.titulo:focus {
+  outline: none;
+}
+
+.titulo:focus-visible {
+  outline: 2px solid var(--color-sige-tinta);
+  outline-offset: 2px;
+}
+
+/* Móvil: una columna. Escritorio: selector angosto a la izquierda, historial a la derecha. */
+.columnas {
+  display: grid;
+  gap: calc(var(--spacing) * 6);
+}
+
+.columnas.escritorio {
+  grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
+  align-items: start;
+}
+
+/*
+ * Escritorio: el selector queda fijo y su lista se desplaza sola. Así, al elegir a alguien del final de un curso
+ * de 40, el historial (arriba a la derecha) sigue a la vista.
+ */
+.columnas.escritorio .selector {
+  position: sticky;
+  top: calc(var(--spacing) * 4);
+  max-height: calc(100dvh - var(--spacing) * 8);
+  overflow-y: auto;
+  /* Deja ver el contorno de foco de las filas sin recortarlo. */
+  padding: 2px;
+  margin: -2px;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--color-sige-tinta);
+  outline-offset: 2px;
+}
+
+/* Hacia adentro: la lista recorta lo que sobresale. */
+.anotacion:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Reciben el foco por código al cerrar el panel; con ratón no se marcan. */
+.anotacion:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.anotacion:hover {
+  background: color-mix(in srgb, var(--color-sige-tinta) 5%, transparent);
+}
+
+/* Iconos del kit (public/iconos-ui) teñidos con el color del texto. */
+.icono {
+  display: inline-block;
+  width: 1.25rem;
+  height: 1.25rem;
+  background: currentColor;
+  mask: var(--icono) center / contain no-repeat;
+}
+
+.icono-volver {
+  --icono: url('/iconos-ui/arrow-left.svg');
+}
+
+.icono-hecho {
+  --icono: url('/iconos-ui/circle-check.svg');
+}

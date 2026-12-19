@@ -12,7 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Params, Router } from '@angular/router';
+import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { FiltrosAnotaciones } from '../../../core/anotaciones/anotaciones.models';
 import { AnotacionesService } from '../../../core/anotaciones/anotaciones.service';
@@ -38,7 +38,11 @@ interface Consulta {
 
 const MAXIMO_FILAS_ESQUELETO = 10;
 
-/** Todas las anotaciones del establecimiento (INSPECTOR y DIRECTIVO), en solo lectura. La vista vive en la URL. */
+/**
+ * Todas las anotaciones del establecimiento (INSPECTOR y DIRECTIVO). La vista vive en la URL.
+ * DIRECTIVO solo lee; INSPECTOR además registra (lleva al historial por estudiante) y, desde el panel,
+ * modifica o anula. Tras un cambio en el panel se vuelve a pedir la misma página.
+ */
 @Component({
   selector: 'app-bandeja-anotaciones',
   imports: [
@@ -51,6 +55,7 @@ const MAXIMO_FILAS_ESQUELETO = 10;
     EtiquetaGravedad,
     Paginacion,
     PersonaNombre,
+    RouterLink,
   ],
   templateUrl: './bandeja-anotaciones.html',
   styleUrl: './bandeja-anotaciones.css',
@@ -69,6 +74,8 @@ export class BandejaAnotaciones {
   protected readonly esEscritorio = inject(Pantalla).esEscritorio;
   /** Densidad del brief: compacta para Directivo, intermedia para Inspector. */
   protected readonly compacta = computed(() => this.auth.rolActivo()?.rol === 'DIRECTIVO');
+  /** Solo INSPECTOR registra desde aquí; DIRECTIVO sigue en solo lectura. */
+  protected readonly puedeRegistrar = computed(() => this.auth.rolActivo()?.rol === 'INSPECTOR');
 
   private readonly vista = toSignal(this.ruta.queryParamMap.pipe(map(leerFiltros)), { requireSync: true });
 

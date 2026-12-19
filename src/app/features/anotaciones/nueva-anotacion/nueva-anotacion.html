@@ -1,0 +1,145 @@
+<div class="mx-auto max-w-2xl">
+  <div class="mb-6 border-b border-sige-tinta/15 pb-4">
+    <h1 class="font-titulo text-3xl font-semibold text-sige-tapa">Nueva anotación</h1>
+  </div>
+
+  <form [formGroup]="formulario" (ngSubmit)="guardar()" novalidate class="grid gap-8" [attr.aria-busy]="guardando()">
+    <!-- Estudiante -->
+    <fieldset class="estudiante-campo grid gap-2" [attr.aria-describedby]="invalido('estudiante') ? 'estudiante-error' : null">
+      <legend class="mb-2 font-semibold text-sige-tapa">Estudiante</legend>
+
+      @if (!mostrarSelector()) {
+        <div class="elegido flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-sm border border-sige-tinta/30 bg-sige-blanco py-2 pr-2 pl-3">
+          <div class="min-w-0">
+            <app-persona-nombre class="estudiante max-w-full font-semibold" [estudianteId]="estudianteUrl()!" />
+            @if (curso(); as c) {
+              <p class="curso text-sm">{{ c.nombre }}</p>
+            }
+          </div>
+          <button
+            type="button"
+            class="cambiar inline-flex min-h-11 items-center rounded-sm px-3 font-medium text-sige-tinta underline-offset-4 hover:bg-sige-tinta/5 hover:underline"
+            (click)="cambiar()"
+          >
+            Cambiar
+          </button>
+        </div>
+      }
+
+      <!-- Montado aunque se oculte: valida curso y estudiante de la URL y da el nombre del curso. -->
+      <div [hidden]="!mostrarSelector()">
+        <app-elegir-estudiante
+          [cursoId]="cursoId()"
+          [estudianteId]="estudianteUrl()"
+          (cambiarCurso)="cambiarCurso($event)"
+          (elegir)="elegirEstudiante($event)"
+          (corregir)="corregir($event)"
+          (cursoElegido)="curso.set($event)"
+        />
+      </div>
+
+      @if (invalido('estudiante')) {
+        <p id="estudiante-error" class="error-campo flex items-start gap-2 text-sige-rojo-alerta">
+          <span class="icono icono-alerta mt-0.5 shrink-0" aria-hidden="true"></span>
+          Elige un estudiante
+        </p>
+      }
+    </fieldset>
+
+    <!-- Categoría -->
+    <fieldset class="grid gap-2" [attr.aria-describedby]="invalido('categoria') ? 'categoria-error' : null">
+      <legend class="mb-2 font-semibold text-sige-tapa">Categoría</legend>
+      <div class="opciones flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        @for (opcion of categorias; track opcion[0]) {
+          <label class="opcion inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-sm border border-sige-tapa/40 bg-sige-blanco px-3">
+            <input type="radio" name="categoria" formControlName="categoria" [value]="opcion[0]" class="size-5 shrink-0" />
+            {{ opcion[1] }}
+          </label>
+        }
+      </div>
+      @if (invalido('categoria')) {
+        <p id="categoria-error" class="error-campo flex items-start gap-2 text-sige-rojo-alerta">
+          <span class="icono icono-alerta mt-0.5 shrink-0" aria-hidden="true"></span>
+          Elige una categoría
+        </p>
+      }
+    </fieldset>
+
+    <!-- Gravedad: solo con Negativa -->
+    @if (esNegativa()) {
+      <fieldset class="gravedad-campo grid gap-2" [attr.aria-describedby]="invalido('gravedad') ? 'gravedad-error' : null">
+        <legend class="mb-2 font-semibold text-sige-tapa">Gravedad</legend>
+        <div class="opciones flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+          @for (opcion of gravedades; track opcion[0]) {
+            <label class="opcion inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-sm border border-sige-tapa/40 bg-sige-blanco px-3">
+              <input type="radio" name="gravedad" formControlName="gravedad" [value]="opcion[0]" class="size-5 shrink-0" />
+              {{ opcion[1] }}
+            </label>
+          }
+        </div>
+        @if (invalido('gravedad')) {
+          <p id="gravedad-error" class="error-campo flex items-start gap-2 text-sige-rojo-alerta">
+            <span class="icono icono-alerta mt-0.5 shrink-0" aria-hidden="true"></span>
+            Elige la gravedad
+          </p>
+        }
+      </fieldset>
+    }
+
+    <!-- Descripción -->
+    <div class="grid gap-1.5">
+      <label for="nueva-descripcion" class="font-semibold text-sige-tapa">Descripción</label>
+      <textarea
+        #descripcion
+        id="nueva-descripcion"
+        formControlName="descripcion"
+        rows="6"
+        class="control w-full rounded-sm border border-sige-tapa/60 bg-sige-blanco px-3 py-2 text-sige-tapa"
+        [attr.aria-invalid]="invalido('descripcion') ? 'true' : null"
+        [attr.aria-describedby]="invalido('descripcion') ? 'descripcion-error descripcion-contador' : 'descripcion-contador'"
+      ></textarea>
+      <p
+        id="descripcion-contador"
+        class="contador text-sm tabular-nums"
+        [class.text-sige-rojo-alerta]="descripcionMuyLarga()"
+        [attr.aria-live]="avisarContador() ? 'polite' : null"
+      >
+        {{ largo() }} de {{ maximo }} caracteres
+      </p>
+      @if (invalido('descripcion')) {
+        <p id="descripcion-error" class="error-campo flex items-start gap-2 text-sige-rojo-alerta">
+          <span class="icono icono-alerta mt-0.5 shrink-0" aria-hidden="true"></span>
+          {{ descripcionMuyLarga() ? 'La descripción no puede superar los 1000 caracteres' : 'Escribe una descripción' }}
+        </p>
+      }
+    </div>
+
+    <div>
+      <div role="alert">
+        @if (mensajeErrorGuardar(); as mensaje) {
+          <p class="error-guardar mb-4 flex items-start gap-2 rounded-sm border border-sige-rojo-alerta bg-sige-blanco p-3 text-sige-rojo-alerta">
+            <span class="icono icono-alerta mt-0.5 shrink-0" aria-hidden="true"></span>
+            {{ mensaje }}
+          </p>
+        }
+      </div>
+
+      <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        <button
+          type="button"
+          class="cancelar inline-flex min-h-11 items-center justify-center rounded-sm border border-sige-tinta bg-sige-blanco px-5 font-medium text-sige-tinta hover:bg-sige-tinta/5"
+          (click)="cancelar()"
+        >
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          class="guardar inline-flex min-h-11 items-center justify-center rounded-sm bg-sige-tinta px-5 font-medium text-sige-blanco hover:bg-sige-tapa disabled:cursor-progress disabled:opacity-85"
+          [disabled]="guardando()"
+        >
+          {{ guardando() ? 'Guardando…' : 'Guardar' }}
+        </button>
+      </div>
+    </div>
+  </form>
+</div>

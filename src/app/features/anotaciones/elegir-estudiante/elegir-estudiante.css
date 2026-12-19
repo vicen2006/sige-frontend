@@ -1,0 +1,30 @@
+:host {
+  display: block;
+}
+
+button,
+select {
+  font: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible,
+.control:focus-visible {
+  outline: 2px solid var(--color-sige-tinta);
+  outline-offset: 2px;
+}
+
+/* Inset: el contorno de una fila no queda cortado por el borde de la lista. */
+.estudiante:focus-visible {
+  outline-offset: -2px;
+}
+
+/* El elegido se marca con un borde completo y el texto "Elegido", no solo con color ni con una barra lateral. */
+.estudiante.elegido {
+  box-shadow: inset 0 0 0 2px var(--color-sige-tinta);
+  background: color-mix(in srgb, var(--color-sige-tinta) 6%, transparent);
+}
+
+.marca {
+  color: var(--color-sige-tinta);
+}

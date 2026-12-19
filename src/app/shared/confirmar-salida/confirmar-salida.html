@@ -1,0 +1,21 @@
+<div class="dialogo rounded-lg border border-sige-tinta/15 bg-sige-blanco p-6 text-sige-tapa">
+  <h2 [id]="datos.idTitulo" class="titulo font-titulo text-xl font-semibold text-balance">
+    Tienes cambios sin guardar. ¿Quieres salir igual?
+  </h2>
+  <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+    <button
+      type="button"
+      class="salir inline-flex min-h-11 items-center justify-center rounded-sm border border-sige-tinta bg-sige-blanco px-5 font-medium text-sige-tinta hover:bg-sige-tinta/5"
+      (click)="ref.close(true)"
+    >
+      Salir sin guardar
+    </button>
+    <button
+      type="button"
+      class="seguir inline-flex min-h-11 items-center justify-center rounded-sm bg-sige-tinta px-5 font-medium text-sige-blanco hover:bg-sige-tapa"
+      (click)="ref.close(false)"
+    >
+      Seguir editando
+    </button>
+  </div>
+</div>

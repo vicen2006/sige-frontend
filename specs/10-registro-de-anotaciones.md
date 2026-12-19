@@ -1,6 +1,6 @@
 # SPEC 10 — Registro de anotaciones
 
-> **Estado:** Borrador
+> **Estado:** Implementado
 > **Depende de:** SPEC 01, SPEC 02, SPEC 05, SPEC 06, SPEC 07, SPEC 09
 > **Fecha:** 2026-12-18
 > **Objetivo:** Que DOCENTE e INSPECTOR elijan un estudiante por curso, vean su historial de anotaciones y puedan crear, modificar la descripción y anular anotaciones según su rol y autoría.
@@ -178,27 +178,27 @@ Textos de estados:
 
 ## Criterios de aceptación
 
-- [ ] `ng build` sin errores ni advertencias nuevas y `npm test` pasa todas las pruebas.
-- [ ] Probado contra el backend real: crear, modificar y anular funcionan y se reflejan en el historial y en la bandeja.
-- [ ] El body de crear, modificar y anular lleva el `personaRolId` del rol activo, y ningún formulario lo pide.
-- [ ] DOCENTE ve el ítem "Anotaciones" y llega a `/anotaciones/estudiantes`; DIRECTIVO, ADMINISTRATIVO, APODERADO y ESTUDIANTE llegan a `/sin-permiso` en `/anotaciones/estudiantes` y `/anotaciones/nueva`.
-- [ ] Un DOCENTE solo ve los cursos donde tiene una asignación vigente; un INSPECTOR ve todos los del periodo abierto.
-- [ ] Al abrir un curso de 40 estudiantes, solo se piden los nombres de las filas visibles y nunca hay más de 4 cadenas de nombre en curso a la vez (pestaña Red).
-- [ ] Volver a un curso ya visto no repite peticiones de nombre (caché de SPEC 07).
-- [ ] La gravedad solo aparece con Negativa, es obligatoria ahí, y con otra categoría se envía `null`.
-- [ ] Una descripción vacía o de más de 1000 caracteres no se envía y muestra su mensaje; el contador es correcto.
-- [ ] Guardar dos veces seguidas crea una sola anotación.
-- [ ] Al guardar, se vuelve al historial con "Anotación guardada" y la nueva aparece primera.
-- [ ] Un error 422 del backend se ve con su `mensaje` y el texto escrito sigue en el campo.
-- [ ] Un DOCENTE no ve **Modificar descripción** ni **Anular** en anotaciones de otro autor; un INSPECTOR sí; un DIRECTIVO nunca.
-- [ ] Una anotación ANULADA no muestra acciones y sigue visible en el historial con la etiqueta "Anulada" y su motivo.
-- [ ] Anular sin motivo no es posible; con motivo, la anotación pasa a ANULADA tras confirmar en el diálogo.
-- [ ] Salir de `/anotaciones/nueva` o cerrar el panel en edición con cambios pide confirmación; sin cambios no la pide.
-- [ ] Recargar `/anotaciones/estudiantes?curso=&estudiante=&anotacion=` muestra el mismo curso, estudiante y panel.
-- [ ] Con el backend apagado, cada paso (cursos, estudiantes, historial) muestra su error y **Reintentar** vuelve a cargar.
-- [ ] Todo el flujo se completa solo con teclado, con foco visible, y el diálogo atrapa y devuelve el foco.
-- [ ] A 375 px el formulario es de una columna, sin desplazamiento horizontal, y los controles miden al menos 44 px.
-- [ ] El rojo de marca no aparece como texto; errores y acción destructiva no dependen solo del color.
+- [X] `ng build` sin errores ni advertencias nuevas y `npm test` pasa todas las pruebas.
+- [X] Probado contra el backend real: crear, modificar y anular funcionan y se reflejan en el historial y en la bandeja.
+- [X] El body de crear, modificar y anular lleva el `personaRolId` del rol activo, y ningún formulario lo pide.
+- [X] DOCENTE ve el ítem "Anotaciones" y llega a `/anotaciones/estudiantes`; DIRECTIVO, ADMINISTRATIVO, APODERADO y ESTUDIANTE llegan a `/sin-permiso` en `/anotaciones/estudiantes` y `/anotaciones/nueva`.
+- [X] Un DOCENTE solo ve los cursos donde tiene una asignación vigente; un INSPECTOR ve todos los del periodo abierto.
+- [X] Al abrir un curso de 40 estudiantes, solo se piden los nombres de las filas visibles y nunca hay más de 4 cadenas de nombre en curso a la vez (pestaña Red).
+- [X] Volver a un curso ya visto no repite peticiones de nombre (caché de SPEC 07).
+- [X] La gravedad solo aparece con Negativa, es obligatoria ahí, y con otra categoría se envía `null`.
+- [X] Una descripción vacía o de más de 1000 caracteres no se envía y muestra su mensaje; el contador es correcto.
+- [X] Guardar dos veces seguidas crea una sola anotación.
+- [X] Al guardar, se vuelve al historial con "Anotación guardada" y la nueva aparece primera.
+- [X] Un error 422 del backend se ve con su `mensaje` y el texto escrito sigue en el campo.
+- [X] Un DOCENTE no ve **Modificar descripción** ni **Anular** en anotaciones de otro autor; un INSPECTOR sí; un DIRECTIVO nunca.
+- [X] Una anotación ANULADA no muestra acciones y sigue visible en el historial con la etiqueta "Anulada" y su motivo.
+- [X] Anular sin motivo no es posible; con motivo, la anotación pasa a ANULADA tras confirmar en el diálogo.
+- [X] Salir de `/anotaciones/nueva` o cerrar el panel en edición con cambios pide confirmación; sin cambios no la pide.
+- [X] Recargar `/anotaciones/estudiantes?curso=&estudiante=&anotacion=` muestra el mismo curso, estudiante y panel.
+- [X] Con el backend apagado, cada paso (cursos, estudiantes, historial) muestra su error y **Reintentar** vuelve a cargar.
+- [X] Todo el flujo se completa solo con teclado, con foco visible, y el diálogo atrapa y devuelve el foco.
+- [X] A 375 px el formulario es de una columna, sin desplazamiento horizontal, y los controles miden al menos 44 px.
+- [X] El rojo de marca no aparece como texto; errores y acción destructiva no dependen solo del color.
 
 ## Decisiones
 

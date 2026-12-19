@@ -17,6 +17,9 @@ Cosas que el frontend necesita y que el backend aún no ofrece. Se actualiza al 
 - [ ] **Apoderado/Estudiante:** poder leer su matrícula/curso (p. ej. `GET /matriculas/mis-matriculas` o abrir `matriculas?estudianteId=` con comprobación de propiedad).
 - [ ] Comprobación de propiedad en notas y anotaciones por `estudianteId` para APODERADO/ESTUDIANTE.
 - [ ] Tomar el actor (`personaRolId`) desde el token en vez del body (ya existen los headers `X-Persona-*`); empezar por `modificadorPersonaRolId` de anotaciones.
+- [ ] Anotaciones: comprobar autoría al modificar y anular (DOCENTE solo las suyas; INSPECTOR cualquiera) y que el actor del body (`modificadorPersonaRolId`, `anuladorPersonaRolId`, `autorPersonaRolId`) coincida con el token. Hoy solo lo aplica la interfaz.
+- [ ] Nombres de estudiantes en la respuesta de `GET /matriculas` o un endpoint de nombres por lote, para ordenar la lista de un curso por nombre sin una cadena de llamadas por estudiante.
+- [ ] Anotaciones: aclarar en el contrato que `gravedad` es nula (o se omite) fuera de NEGATIVA en `CrearAnotacionRequest` y en `AnotacionResponse` (hoy figura como `GravedadAnotacion`).
 - [ ] Verificar que ningún cliente Feign interno dependa de RUT/correo/teléfono de `GET /personas/{id}` (ahora devuelve versión pública sin headers).
 - [ ] Auditoría de matrículas: el actor de rol queda `null` si quien actúa es DIRECTIVO.
 - [ ] Opcional: validar que las ponderaciones de un subperiodo sumen 100.

@@ -1,0 +1,47 @@
+:host {
+  display: block;
+  /* 16 px de margen a cada lado en pantallas angostas. */
+  width: min(32rem, calc(100vw - 2rem));
+}
+
+/* Única sombra permitida por el brief: menús flotantes y diálogos. */
+.dialogo {
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--color-sige-tapa) 12%, transparent);
+}
+
+button,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:focus-visible,
+.control:focus-visible {
+  outline: 2px solid var(--color-sige-tinta);
+  outline-offset: 2px;
+}
+
+/* Al pasar el cursor la acción destructiva sigue roja (más oscura): nunca cambia a otro color. */
+.anular:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-sige-rojo-alerta) 85%, var(--color-sige-tapa));
+}
+
+.control[aria-invalid='true'] {
+  border-color: var(--color-sige-rojo-alerta);
+}
+
+/* Iconos del kit (public/iconos-ui) teñidos con el color del texto. */
+.icono {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  background: currentColor;
+  mask: var(--icono) center / contain no-repeat;
+}
+
+.icono-alerta {
+  --icono: url('/iconos-ui/circle-alert.svg');
+}

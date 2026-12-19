@@ -1,0 +1,15 @@
+:host {
+  display: block;
+  /* 16 px de margen a cada lado en pantallas angostas. */
+  width: min(28rem, calc(100vw - 2rem));
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--color-sige-tinta);
+  outline-offset: 2px;
+}

@@ -610,6 +610,83 @@ describe('BandejaAnotaciones', () => {
     });
   });
 
+  describe('registrar, modificar y anular según rol', () => {
+    afterEach(() => {
+      TestBed.inject(AuthService).cerrarSesion();
+      document.querySelectorAll('.cdk-overlay-container').forEach((c) => (c.innerHTML = ''));
+    });
+
+    function iniciar(rol: string, personaRolId = 3): void {
+      const base64Url = (texto: string) =>
+        btoa(texto).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      const payload = { sub: '12', usuario: 'ana', exp: Math.floor(Date.now() / 1000) + 3600, roles: [{ personaRolId, rol }] };
+      localStorage.setItem('sige:sesion:v1', `${base64Url('{"alg":"HS256"}')}.${base64Url(JSON.stringify(payload))}.firma`);
+      TestBed.inject(AuthService).restaurar();
+    }
+
+    const panel = () => document.querySelector<HTMLElement>('.cdk-overlay-container [role="dialog"]')!;
+
+    /** Abre la bandeja en la página 2 con el panel de la anotación 1 abierto desde su fila. */
+    async function conPanel() {
+      const { harness, el } = await abrir('/anotaciones?pagina=2');
+      await responder(harness, { ...pagina([anotacion(1)], 30), pagina: 1 });
+      await tras(harness, () => el.querySelector<HTMLElement>('tr[data-anotacion="1"]')!.click());
+      harness.detectChanges();
+      return { harness, el };
+    }
+
+    it('INSPECTOR ve "Registrar anotación", que lleva al historial por estudiante', async () => {
+      iniciar('INSPECTOR');
+      const { harness, el } = await abrir();
+      await responder(harness, pagina([]));
+      const enlace = el.querySelector<HTMLAnchorElement>('a.registrar')!;
+      expect(enlace.textContent!.trim()).toBe('Registrar anotación');
+      expect(enlace.getAttribute('href')).toBe('/anotaciones/estudiantes');
+    });
+
+    it('DIRECTIVO no ve "Registrar anotación" ni las acciones del panel', async () => {
+      iniciar('DIRECTIVO', 4);
+      const { el } = await conPanel();
+      expect(el.querySelector('a.registrar')).toBeNull();
+      expect(panel().querySelector('.modificar')).toBeNull();
+      expect(panel().querySelector('.anular')).toBeNull();
+    });
+
+    it('INSPECTOR ve las acciones del panel', async () => {
+      iniciar('INSPECTOR');
+      await conPanel();
+      expect(panel().querySelector('.modificar')!.textContent!.trim()).toBe('Modificar descripción');
+      expect(panel().querySelector('.acciones .anular')!.textContent!.trim()).toBe('Anular');
+    });
+
+    it('tras anular, la bandeja vuelve a pedir la misma página', async () => {
+      iniciar('INSPECTOR');
+      const { harness } = await conPanel();
+
+      panel().querySelector<HTMLButtonElement>('.acciones .anular')!.click();
+      await new Promise((r) => setTimeout(r));
+      harness.detectChanges();
+      const dialogo = document.querySelectorAll<HTMLElement>('.cdk-overlay-container [role="dialog"]')[1];
+      const area = dialogo.querySelector('textarea')!;
+      area.value = 'Registrada por error';
+      area.dispatchEvent(new Event('input'));
+      harness.detectChanges();
+      dialogo.querySelector<HTMLButtonElement>('button.anular')!.click();
+      harness.detectChanges();
+
+      http
+        .expectOne((r) => r.url === '/api/anotaciones/anotaciones/1/anular' && r.method === 'PATCH')
+        .flush(null, { status: 204, statusText: 'No Content' });
+      await new Promise((r) => setTimeout(r));
+      harness.detectChanges();
+
+      const recarga = peticion();
+      expect(recarga.request.params.get('page')).toBe('1');
+      recarga.flush({ ...pagina([anotacion(1, { estado: 'ANULADA' })], 30), pagina: 1 });
+      http.expectOne('/api/anotaciones/anotaciones/1').flush(anotacion(1, { estado: 'ANULADA' }));
+    });
+  });
+
   describe('error', () => {
     it('muestra "No pudimos cargar las anotaciones" y Reintentar vuelve a pedir', async () => {
       const { harness, el } = await abrir();
