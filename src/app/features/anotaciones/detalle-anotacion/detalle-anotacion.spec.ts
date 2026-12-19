@@ -219,6 +219,41 @@ describe('DetalleAnotacion (modificar descripción)', () => {
     expect(preguntar).not.toHaveBeenCalled();
   });
 
+  describe('anular', () => {
+    it('"Anular" aparece junto a "Modificar descripción" solo con permiso', async () => {
+      rolActivo.set({ personaRolId: 9, rol: 'DOCENTE' });
+      await crear();
+      expect(en('.anular')).toBeNull();
+    });
+
+    it('al anular bien muestra "Anotación anulada", emite actualizada y vuelve a pedir la anotación', async () => {
+      const { fixture, anfitrion } = await crear();
+      en<HTMLButtonElement>('.acciones .anular')!.click();
+      await refrescar(fixture);
+
+      const dialogo = document.querySelectorAll<HTMLElement>('.cdk-overlay-container [role="dialog"]')[1];
+      const area = dialogo.querySelector('textarea')!;
+      area.value = 'Registrada por error';
+      area.dispatchEvent(new Event('input'));
+      await refrescar(fixture);
+      dialogo.querySelector<HTMLButtonElement>('button.anular')!.click();
+      await refrescar(fixture);
+
+      http
+        .expectOne((r) => r.url === `${URL}/12/anular` && r.method === 'PATCH')
+        .flush(null, { status: 204, statusText: 'No Content' });
+      await refrescar(fixture);
+      expect(anfitrion.actualizaciones).toBe(1);
+      expect(en('[role="status"] .aviso')!.textContent!.trim()).toBe('Anotación anulada');
+
+      http.expectOne(`${URL}/12`).flush(anotacion({ estado: 'ANULADA', motivoAnulacion: 'Registrada por error' }));
+      await refrescar(fixture);
+      expect(en('.acciones')).toBeNull();
+      expect(en('.motivo')!.textContent!.trim()).toBe('Registrada por error');
+      expect(document.activeElement).toBe(panel());
+    });
+  });
+
   describe('cerrar con cambios', () => {
     it('sin cambios, Cerrar cierra sin preguntar', async () => {
       const { fixture, anfitrion } = await crear();

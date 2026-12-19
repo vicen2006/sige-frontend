@@ -38,6 +38,7 @@ import { EstadoCarga } from '../../../shared/estado-carga/estado-carga';
 import { EstadoError } from '../../../shared/estado-error/estado-error';
 import { PersonaNombre } from '../../../shared/persona-nombre/persona-nombre';
 import { ETIQUETA_CATEGORIA, formatearFechaHora } from '../anotaciones.formato';
+import { DialogoAnular } from '../anular-anotacion/anular-anotacion';
 import { EtiquetaEstado, EtiquetaGravedad } from '../etiquetas-anotacion';
 import { puedeModificarOAnular } from '../permisos-anotacion';
 
@@ -63,7 +64,7 @@ let siguienteId = 0;
  * Si la anotación viene en `cargada` (está en la lista de quien lo usa), se usa esa; si no, se pide por id.
  * Después de escribir (o de un 422) se pide siempre por id, para mostrar su estado real.
  *
- * Según rol y autoría (`puedeModificarOAnular`) ofrece **Modificar descripción**; al terminar bien avisa
+ * Según rol y autoría (`puedeModificarOAnular`) ofrece **Modificar descripción** y **Anular**; al terminar bien avisa
  * `actualizada` para que quien lo usa recargue su lista. Con la edición a medias, cerrar pide confirmación.
  */
 @Component({
@@ -77,6 +78,7 @@ export class DetalleAnotacion {
   private readonly servicio = inject(AnotacionesService);
   private readonly auth = inject(AuthService);
   private readonly confirmacion = inject(ConfirmacionSalida);
+  private readonly dialogoAnular = inject(DialogoAnular);
   private readonly location = inject(Location);
   private readonly injector = inject(Injector);
   private readonly vcr = inject(ViewContainerRef);
@@ -203,6 +205,18 @@ export class DetalleAnotacion {
     this.aviso.set(null);
     this.editando.set(true);
     afterNextRender(() => this.campoEdicion()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  protected anular(id: number): void {
+    this.aviso.set(null);
+    this.dialogoAnular.abrir(id, () => this.volverAPedir()).subscribe((anulada) => {
+      if (!anulada) return;
+      this.aviso.set('Anotación anulada');
+      this.volverAPedir();
+      this.actualizada.emit();
+      // El botón Anular desaparece (ya está ANULADA): el foco queda en el panel, no se pierde.
+      afterNextRender(() => this.contenedor()?.nativeElement.focus(), { injector: this.injector });
+    });
   }
 
   protected cancelarEdicion(): void {

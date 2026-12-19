@@ -1,0 +1,62 @@
+<div class="dialogo rounded-lg border border-sige-tinta/15 bg-sige-blanco p-6 text-sige-tapa">
+  <h2 [id]="datos.idTitulo" class="font-titulo text-xl font-semibold">Anular anotación</h2>
+  <p [id]="datos.idTitulo + '-texto'" class="mt-2 text-pretty">
+    La anotación quedará como anulada y seguirá visible en el historial. Esta acción no se puede deshacer.
+  </p>
+
+  <form class="mt-5 grid gap-1.5" novalidate (submit)="$event.preventDefault(); anular(campo)" [attr.aria-busy]="anulando()">
+    <label [for]="idCampo" class="font-semibold">Motivo de la anulación</label>
+    <textarea
+      #campo
+      [id]="idCampo"
+      [formControl]="motivo"
+      rows="4"
+      class="control w-full rounded-sm border border-sige-tapa/60 bg-sige-blanco px-3 py-2 text-sige-tapa"
+      [readonly]="anulando()"
+      [attr.aria-invalid]="invalido() ? 'true' : null"
+      [attr.aria-describedby]="(invalido() ? idCampo + '-error ' : '') + idCampo + '-contador'"
+    ></textarea>
+    <p
+      [id]="idCampo + '-contador'"
+      class="contador text-sm tabular-nums"
+      [class.text-sige-rojo-alerta]="muyLargo()"
+      [attr.aria-live]="avisarContador() ? 'polite' : null"
+    >
+      {{ largo() }} de {{ maximo }} caracteres
+    </p>
+    @if (invalido()) {
+      <p [id]="idCampo + '-error'" class="error-campo flex items-start gap-2 text-sige-rojo-alerta">
+        <span class="icono icono-alerta mt-0.5 shrink-0" aria-hidden="true"></span>
+        {{ muyLargo() ? 'El motivo no puede superar los 500 caracteres' : 'Escribe el motivo de la anulación' }}
+      </p>
+    }
+
+    <div role="alert">
+      @if (error(); as mensaje) {
+        <p class="error-anular mt-2 flex items-start gap-2 rounded-sm border border-sige-rojo-alerta p-3 text-sige-rojo-alerta">
+          <span class="icono icono-alerta mt-0.5 shrink-0" aria-hidden="true"></span>
+          {{ mensaje }}
+        </p>
+      }
+    </div>
+
+    <div class="mt-4 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+      <button
+        type="button"
+        class="cancelar inline-flex min-h-11 items-center justify-center rounded-sm border border-sige-tinta bg-sige-blanco px-5 font-medium text-sige-tinta hover:bg-sige-tinta/5 disabled:cursor-not-allowed disabled:opacity-85"
+        [disabled]="anulando()"
+        (click)="ref.close(false)"
+      >
+        Cancelar
+      </button>
+      <!-- Destructiva: rojo de alerta, pero el texto dice la acción; no depende solo del color. -->
+      <button
+        type="submit"
+        class="anular inline-flex min-h-11 items-center justify-center gap-2 rounded-sm bg-sige-rojo-alerta px-5 font-medium text-sige-blanco hover:bg-sige-tapa disabled:cursor-progress disabled:opacity-85"
+        [disabled]="anulando()"
+      >
+        {{ anulando() ? 'Anulando…' : 'Anular anotación' }}
+      </button>
+    </div>
+  </form>
+</div>
