@@ -19,13 +19,9 @@ button:focus-visible,
   outline-offset: -2px;
 }
 
-/* El elegido se marca con borde y texto ("Elegido"), no solo con color. */
-.estudiante {
-  border-left-color: transparent;
-}
-
+/* El elegido se marca con un borde completo y el texto "Elegido", no solo con color ni con una barra lateral. */
 .estudiante.elegido {
-  border-left-color: var(--color-sige-tinta);
+  box-shadow: inset 0 0 0 2px var(--color-sige-tinta);
   background: color-mix(in srgb, var(--color-sige-tinta) 6%, transparent);
 }
 

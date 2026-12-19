@@ -24,6 +24,11 @@ button:focus-visible,
   outline-offset: 2px;
 }
 
+/* Al pasar el cursor la acción destructiva sigue roja (más oscura): nunca cambia a otro color. */
+.anular:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-sige-rojo-alerta) 85%, var(--color-sige-tapa));
+}
+
 .control[aria-invalid='true'] {
   border-color: var(--color-sige-rojo-alerta);
 }
