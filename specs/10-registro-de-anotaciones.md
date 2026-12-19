@@ -1,6 +1,6 @@
 # SPEC 10 — Registro de anotaciones
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 01, SPEC 02, SPEC 05, SPEC 06, SPEC 07, SPEC 09
 > **Fecha:** 2026-12-18
 > **Objetivo:** Que DOCENTE e INSPECTOR elijan un estudiante por curso, vean su historial de anotaciones y puedan crear, modificar la descripción y anular anotaciones según su rol y autoría.
