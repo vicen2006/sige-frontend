@@ -1,6 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { AuthService } from '../auth/sesion/auth.service';
 import { Pagina } from '../http/pagina';
 import { Anotacion, FiltrosAnotaciones } from './anotaciones.models';
 import { AnotacionesService } from './anotaciones.service';
@@ -31,10 +33,16 @@ const ANOTACION: Anotacion = {
 describe('AnotacionesService', () => {
   let servicio: AnotacionesService;
   let http: HttpTestingController;
+  const personaRolActivo = signal<number | null>(4);
 
   beforeEach(() => {
+    personaRolActivo.set(4);
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: AuthService, useValue: { personaRolActivo } },
+      ],
     });
     servicio = TestBed.inject(AnotacionesService);
     http = TestBed.inject(HttpTestingController);
@@ -123,5 +131,98 @@ describe('AnotacionesService', () => {
     expect(req.request.method).toBe('GET');
     req.flush(ANOTACION);
     expect(recibida).toEqual(ANOTACION);
+  });
+
+  it('porEstudiante llama a /estudiante/{id} y devuelve la lista', () => {
+    let recibidas: Anotacion[] | undefined;
+    servicio.porEstudiante(30).subscribe((lista) => (recibidas = lista));
+
+    const req = http.expectOne('/api/anotaciones/anotaciones/estudiante/30');
+    expect(req.request.method).toBe('GET');
+    req.flush([ANOTACION]);
+    expect(recibidas).toEqual([ANOTACION]);
+  });
+
+  describe('crear', () => {
+    it('hace POST con el autor del rol activo y la descripción recortada', () => {
+      let creada: Anotacion | undefined;
+      servicio
+        .crear({ estudianteId: 30, categoria: 'NEGATIVA', gravedad: 'GRAVE', descripcion: '  Llegó tarde.  ' })
+        .subscribe((a) => (creada = a));
+
+      const req = http.expectOne(URL_LISTAR);
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toEqual({
+        estudianteId: 30,
+        autorPersonaRolId: 4,
+        categoria: 'NEGATIVA',
+        gravedad: 'GRAVE',
+        descripcion: 'Llegó tarde.',
+      });
+      req.flush(ANOTACION);
+      expect(creada).toEqual(ANOTACION);
+    });
+
+    it('usa el rol activo del momento del envío', () => {
+      personaRolActivo.set(9);
+      servicio.crear({ estudianteId: 30, categoria: 'POSITIVA', gravedad: null, descripcion: 'Ayudó.' }).subscribe();
+
+      const req = http.expectOne(URL_LISTAR);
+      expect(req.request.body.autorPersonaRolId).toBe(9);
+      req.flush(ANOTACION);
+    });
+
+    it('envía gravedad null si la categoría no es NEGATIVA', () => {
+      servicio
+        .crear({ estudianteId: 30, categoria: 'ACADEMICA', gravedad: 'LEVE', descripcion: 'Entregó tarde.' })
+        .subscribe();
+
+      const req = http.expectOne(URL_LISTAR);
+      expect(req.request.body.gravedad).toBeNull();
+      req.flush(ANOTACION);
+    });
+
+    it('sin rol activo falla sin hacer la petición', () => {
+      personaRolActivo.set(null);
+      let error: unknown;
+      servicio
+        .crear({ estudianteId: 30, categoria: 'POSITIVA', gravedad: null, descripcion: 'Ayudó.' })
+        .subscribe({ error: (e: unknown) => (error = e) });
+
+      http.expectNone(URL_LISTAR);
+      expect(error).toBeInstanceOf(Error);
+    });
+  });
+
+  it('modificar hace PATCH a /{id} con el modificador del rol activo y la descripción recortada', () => {
+    let terminado = false;
+    servicio.modificar(12, '  Texto nuevo. ').subscribe(() => (terminado = true));
+
+    const req = http.expectOne('/api/anotaciones/anotaciones/12');
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ modificadorPersonaRolId: 4, descripcion: 'Texto nuevo.' });
+    req.flush(null, { status: 204, statusText: 'No Content' });
+    expect(terminado).toBe(true);
+  });
+
+  it('anular hace PATCH a /{id}/anular con el anulador del rol activo y el motivo recortado', () => {
+    let terminado = false;
+    servicio.anular(12, ' Registrada por error. ').subscribe(() => (terminado = true));
+
+    const req = http.expectOne('/api/anotaciones/anotaciones/12/anular');
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ anuladorPersonaRolId: 4, motivo: 'Registrada por error.' });
+    req.flush(null, { status: 204, statusText: 'No Content' });
+    expect(terminado).toBe(true);
+  });
+
+  it('modificar y anular sin rol activo fallan sin hacer la petición', () => {
+    personaRolActivo.set(null);
+    const errores: unknown[] = [];
+    servicio.modificar(12, 'Texto').subscribe({ error: (e: unknown) => errores.push(e) });
+    servicio.anular(12, 'Motivo').subscribe({ error: (e: unknown) => errores.push(e) });
+
+    http.expectNone(() => true);
+    expect(errores).toHaveLength(2);
   });
 });
