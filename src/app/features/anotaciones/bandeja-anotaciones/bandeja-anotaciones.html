@@ -1,5 +1,13 @@
-<div class="mb-4 border-b border-sige-tinta/15 pb-4">
+<div class="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-sige-tinta/15 pb-4">
   <h1 #titulo tabindex="-1" class="titulo font-titulo text-3xl font-semibold text-sige-tapa">Anotaciones</h1>
+  @if (puedeRegistrar()) {
+    <a
+      routerLink="/anotaciones/estudiantes"
+      class="registrar inline-flex min-h-11 items-center rounded-sm bg-sige-tinta px-5 font-medium text-sige-blanco hover:bg-sige-tapa"
+    >
+      Registrar anotación
+    </a>
+  }
 </div>
 
 <app-filtros-anotaciones
@@ -167,4 +175,5 @@
   [cargada]="anotacionCargada()"
   (cerrar)="cerrarDetalle()"
   (verEstudiante)="verSoloEstudiante($event)"
+  (actualizada)="anotaciones.reload()"
 />
