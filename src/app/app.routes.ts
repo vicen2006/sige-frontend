@@ -3,6 +3,7 @@ import { Rol } from './core/auth/auth.models';
 import { elegirRolGuard, invitadoGuard, rolGuard, sesionGuard } from './core/auth/navegacion/guards';
 import { ORDEN_ROLES } from './core/auth/roles-ui';
 import { INICIO_POR_ROL } from './core/auth/navegacion/rutas';
+import { salidaSinGuardarGuard } from './core/navegacion/salida-sin-guardar.guard';
 
 /** Portada de un rol: `/directivo`, `/docente`, etc. Solo entra ese rol. */
 function portada(rol: Rol): Route {
@@ -58,6 +59,14 @@ export const routes: Routes = [
           import('./features/anotaciones/historial-estudiante/historial-estudiante').then(
             (m) => m.HistorialEstudiante,
           ),
+      },
+      {
+        path: 'anotaciones/nueva',
+        canActivate: [rolGuard('DOCENTE', 'INSPECTOR')],
+        canDeactivate: [salidaSinGuardarGuard],
+        title: 'Nueva anotación · SIGE Escolar',
+        loadComponent: () =>
+          import('./features/anotaciones/nueva-anotacion/nueva-anotacion').then((m) => m.NuevaAnotacion),
       },
       {
         path: 'sin-permiso',

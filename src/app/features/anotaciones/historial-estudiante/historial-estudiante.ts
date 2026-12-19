@@ -87,11 +87,18 @@ export class HistorialEstudiante {
     return this.historial.value().find((a) => a.id === id);
   });
 
+  /** Aviso que deja otra página al volver aquí (por ejemplo, "Anotación guardada"). */
+  protected readonly aviso = signal<string | null>(null);
+
   protected readonly paramsNueva = computed(() => aQueryParams(this.cursoId(), this.estudianteId()));
   protected readonly categoria = ETIQUETA_CATEGORIA;
   protected readonly formatearFecha = formatearFechaHora;
 
   constructor() {
+    // La región `aria-live` ya está en la página cuando llega el texto: así el lector lo anuncia.
+    const aviso = this.router.currentNavigation()?.extras.state?.['aviso'];
+    if (typeof aviso === 'string') afterNextRender(() => this.aviso.set(aviso));
+
     // Una URL mal formada se reescribe sin dejar una entrada en el historial del navegador.
     effect(() => {
       const eleccion = this.eleccion();
@@ -153,6 +160,8 @@ export class HistorialEstudiante {
   }
 
   private navegar(queryParams: Params, replaceUrl = false): void {
+    // El aviso habla de lo que pasó al llegar: cualquier acción siguiente lo quita.
+    this.aviso.set(null);
     void this.router.navigate([], { relativeTo: this.ruta, queryParams, replaceUrl });
   }
 }

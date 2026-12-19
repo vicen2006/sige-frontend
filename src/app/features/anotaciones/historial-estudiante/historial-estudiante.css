@@ -59,3 +59,7 @@ a:focus-visible {
 .icono-volver {
   --icono: url('/iconos-ui/arrow-left.svg');
 }
+
+.icono-hecho {
+  --icono: url('/iconos-ui/circle-check.svg');
+}

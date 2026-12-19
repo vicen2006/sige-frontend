@@ -1,0 +1,55 @@
+:host {
+  display: block;
+}
+
+button,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:focus-visible,
+.control:focus-visible {
+  outline: 2px solid var(--color-sige-tinta);
+  outline-offset: 2px;
+}
+
+.control[aria-invalid='true'] {
+  border-color: var(--color-sige-rojo-alerta);
+}
+
+/* Toda la opción es el objetivo táctil; el foco del radio se marca en la opción completa. */
+.opcion:has(input:focus-visible) {
+  outline: 2px solid var(--color-sige-tinta);
+  outline-offset: 2px;
+}
+
+.opcion:has(input:checked) {
+  border-color: var(--color-sige-tinta);
+  background: color-mix(in srgb, var(--color-sige-tinta) 6%, var(--color-sige-blanco));
+  font-weight: 600;
+}
+
+input[type='radio'] {
+  accent-color: var(--color-sige-tinta);
+}
+
+input[type='radio']:focus-visible {
+  outline: none;
+}
+
+/* Iconos del kit (public/iconos-ui) teñidos con el color del texto. */
+.icono {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  background: currentColor;
+  mask: var(--icono) center / contain no-repeat;
+}
+
+.icono-alerta {
+  --icono: url('/iconos-ui/circle-alert.svg');
+}

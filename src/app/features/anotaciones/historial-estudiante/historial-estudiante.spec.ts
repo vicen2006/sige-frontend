@@ -235,6 +235,30 @@ describe('HistorialEstudiante', () => {
     });
   });
 
+  describe('aviso al volver', () => {
+    it('muestra "Anotación guardada" en una región aria-live si la navegación lo trae', async () => {
+      const harness = await RouterTestingHarness.create();
+      const router = TestBed.inject(Router);
+      await router.navigate(['/anotaciones/estudiantes'], {
+        queryParams: { curso: 10, estudiante: 30 },
+        state: { aviso: 'Anotación guardada' },
+      });
+      harness.detectChanges();
+      await new Promise((r) => setTimeout(r));
+      harness.detectChanges();
+
+      const el = harness.fixture.nativeElement as HTMLElement;
+      expect(el.querySelector('[role="status"] .aviso')!.textContent!.trim()).toBe('Anotación guardada');
+      historial().flush([]);
+    });
+
+    it('sin aviso en la navegación no muestra nada', async () => {
+      const { el } = await abrir('/anotaciones/estudiantes?curso=10&estudiante=30');
+      expect(el.querySelector('.aviso')).toBeNull();
+      historial().flush([]);
+    });
+  });
+
   describe('móvil', () => {
     beforeEach(() => esEscritorio.set(false));
 

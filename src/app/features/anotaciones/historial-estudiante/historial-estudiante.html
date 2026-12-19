@@ -50,6 +50,15 @@
         </a>
       </div>
 
+      <div role="status">
+        @if (aviso(); as texto) {
+          <p class="aviso mb-4 flex items-start gap-2 rounded-sm border border-sige-tinta/30 bg-sige-tinta/5 p-3 font-medium text-sige-tapa">
+            <span class="icono icono-hecho mt-0.5 shrink-0 text-sige-tinta" aria-hidden="true"></span>
+            {{ texto }}
+          </p>
+        }
+      </div>
+
       <!-- Cargando va primero: al reintentar se ve el esqueleto, no el error anterior. -->
       @if (historial.isLoading()) {
         <app-estado-carga class="historial-cargando" [filas]="4" etiqueta="Cargando historial…" />
