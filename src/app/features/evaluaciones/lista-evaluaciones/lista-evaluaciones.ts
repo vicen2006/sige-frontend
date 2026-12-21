@@ -1,10 +1,23 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Location } from '@angular/common';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Params, Router } from '@angular/router';
+import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { AsignacionConNombre, SubperiodoAcademico } from '../../../core/academico/academico.models';
 import { AcademicoService } from '../../../core/academico/academico.service';
 import { AuthService } from '../../../core/auth/sesion/auth.service';
+import { Pantalla } from '../../../core/layout/pantalla';
+import { FiltroEvaluaciones } from '../../../core/notas/notas.models';
+import { NotasService } from '../../../core/notas/notas.service';
 import { EstadoCarga } from '../../../shared/estado-carga/estado-carga';
 import { EstadoError } from '../../../shared/estado-error/estado-error';
 import { EstadoVacio } from '../../../shared/estado-vacio/estado-vacio';
@@ -12,24 +25,32 @@ import { formatearFecha, hoyIso } from '../../../shared/fecha-corta';
 import { cargarOfertaAsignaciones } from '../oferta-asignaciones';
 import { aQueryParams, leerSeleccion } from '../seleccion-url';
 import { ordenarSubperiodos, subperiodoPorDefecto } from '../subperiodo-por-defecto';
+import { porcentaje, sumaPonderaciones, textoSuma } from '../suma-ponderaciones';
+
+const FILAS_ESQUELETO = 4;
 
 /**
- * Evaluaciones del docente: elige asignación (y año, si hay más de uno abierto) y subperiodo.
+ * Evaluaciones del docente: elige asignación (y año, si hay más de uno abierto) y subperiodo, y ve sus
+ * evaluaciones con la suma de ponderaciones. Escritorio: tabla. Móvil: una fila por evaluación.
  * La selección vive en la URL (`asignacion`, `subperiodo`); el año sale del curso de la asignación.
  * Lo que falta o no sirve en la URL se completa o se descarta con `replaceUrl`.
  */
 @Component({
   selector: 'app-lista-evaluaciones',
-  imports: [EstadoCarga, EstadoError, EstadoVacio],
+  imports: [EstadoCarga, EstadoError, EstadoVacio, RouterLink],
   templateUrl: './lista-evaluaciones.html',
   styleUrl: './lista-evaluaciones.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ListaEvaluaciones {
   private readonly academico = inject(AcademicoService);
+  private readonly notas = inject(NotasService);
   private readonly auth = inject(AuthService);
   private readonly ruta = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly location = inject(Location);
+
+  protected readonly esEscritorio = inject(Pantalla).esEscritorio;
 
   private readonly seleccion = toSignal(this.ruta.queryParamMap.pipe(map(leerSeleccion)), { requireSync: true });
 
@@ -76,9 +97,46 @@ export class ListaEvaluaciones {
     return this.subperiodos.value().find((s) => s.id === id) ?? null;
   });
 
+  /** Solo con asignación y subperiodo ya validados. */
+  protected readonly evaluaciones = rxResource({
+    params: (): FiltroEvaluaciones | undefined => {
+      const asignacion = this.asignacion();
+      const subperiodo = this.subperiodo();
+      if (asignacion === null || subperiodo === null) return undefined;
+      return { asignacionDocenteId: asignacion.id, subperiodoAcademicoId: subperiodo.id };
+    },
+    stream: ({ params }) => this.notas.evaluaciones(params),
+  });
+
+  protected readonly suma = computed(() =>
+    this.evaluaciones.hasValue() ? sumaPonderaciones(this.evaluaciones.value()) : 0,
+  );
+
+  /** Solo en un subperiodo ABIERTO se pueden crear evaluaciones. */
+  protected readonly abierto = computed(() => this.subperiodo()?.estado === 'ABIERTO');
+
+  protected readonly paramsNueva = computed(() =>
+    aQueryParams(this.asignacion()?.id ?? null, this.subperiodo()?.id ?? null),
+  );
+
+  /** Aviso que deja otra página al volver aquí ("Evaluación guardada"). */
+  protected readonly aviso = signal<string | null>(null);
+
+  protected readonly filasEsqueleto = FILAS_ESQUELETO;
   protected readonly formatearFecha = formatearFecha;
+  protected readonly porcentaje = porcentaje;
+  protected readonly textoSuma = textoSuma;
 
   constructor() {
+    // La región `aria-live` ya está en la página cuando llega el texto: así el lector lo anuncia.
+    const aviso = this.router.currentNavigation()?.extras.state?.['aviso'];
+    if (typeof aviso === 'string') {
+      afterNextRender(() => {
+        this.aviso.set(aviso);
+        this.olvidarAvisoDelHistorial();
+      });
+    }
+
     // Asignación: sin una válida en la URL se elige la primera del año. Sin asignaciones, la URL queda vacía.
     effect(() => {
       const seleccion = this.seleccion();
@@ -135,7 +193,21 @@ export class ListaEvaluaciones {
     return this.oferta.value().asignaciones.filter((a) => a.periodoAcademicoId === periodoId);
   }
 
+  /**
+   * El router guarda el `state` de la navegación en la entrada del historial y lo vuelve a entregar al recargar
+   * o al volver con Atrás. Se quita para que el aviso aparezca una sola vez.
+   */
+  private olvidarAvisoDelHistorial(): void {
+    const estado = this.location.getState();
+    if (estado === null || typeof estado !== 'object' || !('aviso' in estado)) return;
+    const resto: Record<string, unknown> = { ...estado };
+    delete resto['aviso'];
+    this.location.replaceState(this.location.path(true), '', resto);
+  }
+
   private navegar(queryParams: Params, replaceUrl = false): void {
+    // El aviso habla de lo que pasó al llegar: cualquier acción siguiente lo quita.
+    this.aviso.set(null);
     void this.router.navigate([], { relativeTo: this.ruta, queryParams, replaceUrl });
   }
 }

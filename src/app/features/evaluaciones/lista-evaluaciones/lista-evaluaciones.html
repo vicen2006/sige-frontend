@@ -1,5 +1,23 @@
-<div class="mb-4 border-b border-sige-tinta/15 pb-4">
+<div class="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-sige-tinta/15 pb-4">
   <h1 class="font-titulo text-3xl font-semibold text-sige-tapa">Evaluaciones</h1>
+  @if (abierto()) {
+    <a
+      routerLink="/evaluaciones/nueva"
+      [queryParams]="paramsNueva()"
+      class="nueva inline-flex min-h-11 items-center rounded-sm bg-sige-tinta px-5 font-medium text-sige-blanco hover:bg-sige-tapa"
+    >
+      Nueva evaluación
+    </a>
+  }
+</div>
+
+<div role="status">
+  @if (aviso(); as texto) {
+    <p class="aviso mb-4 flex items-start gap-2 rounded-sm border border-sige-tinta/30 bg-sige-tinta/5 p-3 font-medium text-sige-tapa">
+      <span class="icono icono-hecho mt-0.5 shrink-0 text-sige-tinta" aria-hidden="true"></span>
+      {{ texto }}
+    </p>
+  }
 </div>
 
 <section class="seleccion" aria-label="Elegir asignatura y subperiodo">
@@ -85,9 +103,101 @@
             <p class="rango mt-2 text-sige-tapa">
               Del {{ formatearFecha(s.fechaInicio) }} al {{ formatearFecha(s.fechaTermino) }}
             </p>
+            @if (s.estado === 'CERRADO') {
+              <!-- El candado y el texto dicen lo mismo que el color: no depende solo de él. -->
+              <p class="cerrado mt-4 flex items-start gap-2 rounded-sm border border-sige-tapa/30 bg-sige-tapa/5 p-3 text-sige-tapa">
+                <span class="icono icono-candado mt-0.5 shrink-0" aria-hidden="true"></span>
+                Este subperiodo está cerrado. Puedes revisar sus evaluaciones, pero no crear nuevas.
+              </p>
+            }
           }
         }
       }
     }
   }
 </section>
+
+@if (asignacion(); as a) {
+  @if (subperiodo(); as s) {
+    <section class="evaluaciones mt-6" aria-label="Evaluaciones del subperiodo">
+      @if (evaluaciones.isLoading()) {
+        <app-estado-carga class="evaluaciones-cargando" [filas]="filasEsqueleto" etiqueta="Cargando evaluaciones…" />
+      } @else if (evaluaciones.error(); as error) {
+        <app-estado-error [error]="error" titulo="No pudimos cargar las evaluaciones" (reintentar)="evaluaciones.reload()" />
+      } @else if (evaluaciones.hasValue()) {
+        @if (evaluaciones.value().length === 0) {
+          @if (abierto()) {
+            <app-estado-vacio
+              titulo="Aún no hay evaluaciones en este subperiodo"
+              mensaje="Cuando crees una, aparecerá aquí."
+            >
+              <a
+                routerLink="/evaluaciones/nueva"
+                [queryParams]="paramsNueva()"
+                class="nueva-vacio inline-flex min-h-11 items-center rounded-sm bg-sige-tinta px-5 font-medium text-sige-blanco hover:bg-sige-tapa"
+              >
+                Nueva evaluación
+              </a>
+            </app-estado-vacio>
+          } @else {
+            <app-estado-vacio
+              titulo="Aún no hay evaluaciones en este subperiodo"
+              mensaje="El subperiodo terminó sin evaluaciones registradas."
+            />
+          }
+        } @else {
+          <!-- En el orden del backend (fecha ascendente). Las filas no son interactivas. -->
+          @if (esEscritorio()) {
+            <div class="tabla-contenedor overflow-x-auto rounded-lg border border-sige-tinta/15 bg-sige-blanco">
+              <table class="tabla w-full border-collapse text-left">
+                <caption class="sr-only">Evaluaciones de {{ a.nombre }}, {{ s.nombre }}</caption>
+                <thead>
+                  <tr class="border-b border-sige-tinta/15">
+                    <th scope="col" class="text-sm font-semibold">Nombre</th>
+                    <th scope="col" class="text-sm font-semibold">Fecha</th>
+                    <th scope="col" class="text-right text-sm font-semibold">Ponderación</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (e of evaluaciones.value(); track e.id) {
+                    <tr class="fila border-b border-sige-tinta/15 last:border-b-0" [attr.data-evaluacion]="e.id">
+                      <td class="nombre">{{ e.nombre }}</td>
+                      <td class="fecha whitespace-nowrap tabular-nums">
+                        <time [attr.datetime]="e.fecha">{{ formatearFecha(e.fecha) }}</time>
+                      </td>
+                      <td class="ponderacion whitespace-nowrap text-right tabular-nums">{{ porcentaje(e.ponderacion) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <!-- Móvil: una sola superficie con filas de cuaderno (sin tarjetas dentro de tarjetas). -->
+            <ul
+              role="list"
+              class="tarjetas rounded-lg border border-sige-tinta/15 bg-sige-blanco"
+              [attr.aria-label]="'Evaluaciones de ' + a.nombre + ', ' + s.nombre"
+            >
+              @for (e of evaluaciones.value(); track e.id) {
+                <li class="tarjeta border-b border-sige-tinta/15 px-4 py-3 last:border-b-0" [attr.data-evaluacion]="e.id">
+                  <p class="nombre font-semibold text-pretty">{{ e.nombre }}</p>
+                  <p class="mt-1 flex flex-wrap gap-x-2 text-sm tabular-nums">
+                    <time class="fecha" [attr.datetime]="e.fecha">{{ formatearFecha(e.fecha) }}</time>
+                    <span aria-hidden="true">·</span>
+                    <span class="ponderacion">Ponderación {{ porcentaje(e.ponderacion) }}</span>
+                  </p>
+                </li>
+              }
+            </ul>
+          }
+
+          <!-- Informa, no es un error: color de texto normal. -->
+          <div class="suma mt-4 text-sige-tapa">
+            <p class="total font-semibold tabular-nums">Suma de ponderaciones: {{ porcentaje(suma()) }}</p>
+            <p class="estado-suma mt-1 tabular-nums">{{ textoSuma(suma()) }}</p>
+          </div>
+        }
+      }
+    </section>
+  }
+}

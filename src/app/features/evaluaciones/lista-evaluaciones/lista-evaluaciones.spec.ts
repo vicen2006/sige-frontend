@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { provideLocationMocks } from '@angular/common/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
@@ -15,9 +16,12 @@ import {
   SubperiodoAcademico,
 } from '../../../core/academico/academico.models';
 import { AuthService } from '../../../core/auth/sesion/auth.service';
+import { Pantalla } from '../../../core/layout/pantalla';
+import { Evaluacion } from '../../../core/notas/notas.models';
 import { ListaEvaluaciones } from './lista-evaluaciones';
 
 const URL = '/api/academico';
+const URL_EVALUACIONES = '/api/notas/evaluaciones';
 
 const PERIODO_2026: PeriodoAcademico = {
   id: 2,
@@ -87,10 +91,21 @@ const SUBPERIODOS_2026: SubperiodoAcademico[] = [
   subperiodo(8, '1er semestre', '2026-03-03', '2026-07-10', 'CERRADO'),
 ];
 
+function evaluacion(id: number, nombre: string, fecha: string, ponderacion: number): Evaluacion {
+  return { id, asignacionDocenteId: 41, subperiodoAcademicoId: 9, nombre, fecha, ponderacion };
+}
+
+/** Los textos usan espacio duro entre el número y "%"; aquí se normaliza para leerlos fácil. */
+function texto(el: Element | null): string {
+  return el!.textContent!.replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+}
+
 describe('ListaEvaluaciones', () => {
   let http: HttpTestingController;
+  const esEscritorio = signal(true);
 
   beforeEach(() => {
+    esEscritorio.set(true);
     // Solo la fecha es falsa: los temporizadores siguen siendo reales.
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 8, 1, 12, 0)); // 1 de septiembre de 2026: dentro del 2do semestre
@@ -102,6 +117,7 @@ describe('ListaEvaluaciones', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: AuthService, useValue: { personaRolActivo: signal<number | null>(7) } },
+        { provide: Pantalla, useValue: { esEscritorio: esEscritorio.asReadonly() } },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -109,6 +125,12 @@ describe('ListaEvaluaciones', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    // Las pruebas de selección no miran la lista: su petición queda sin responder y se cierra aquí.
+    // Las que se cancelaron al cambiar la selección ya no se pueden responder.
+    http
+      .match((r) => r.url === URL_EVALUACIONES)
+      .filter((r) => !r.cancelled)
+      .forEach((r) => r.flush([]));
     http.verify();
   });
 
@@ -410,6 +432,213 @@ describe('ListaEvaluaciones', () => {
       );
       expect(el.querySelector('select.subperiodo')).toBeNull();
       expect(router.url).toBe('/evaluaciones?asignacion=41');
+    });
+  });
+
+  describe('evaluaciones', () => {
+    const LISTA = [
+      evaluacion(1, 'Prueba 1', '2026-08-03', 30),
+      evaluacion(2, 'Disertación', '2026-09-14', 20),
+      evaluacion(3, 'Prueba 2', '2026-10-05', 30),
+    ];
+
+    /** Abre con asignación 41 y el subperiodo indicado ya válidos (8 cerrado, 9 abierto). */
+    async function abrirCon(subperiodoId = 9) {
+      const abierto = await abrir(`/evaluaciones?asignacion=41&subperiodo=${subperiodoId}`);
+      await responderOferta(abierto.harness);
+      await responderSubperiodos(abierto.harness);
+      return abierto;
+    }
+
+    function evaluaciones(): TestRequest {
+      return http.expectOne((r) => r.url === URL_EVALUACIONES);
+    }
+
+    async function responderEvaluaciones(
+      harness: RouterTestingHarness,
+      cuerpo: Evaluacion[] | null,
+      opciones: { status?: number; statusText?: string } = {},
+    ): Promise<void> {
+      evaluaciones().flush(cuerpo, opciones);
+      await asentar(harness);
+    }
+
+    it('pide las de la asignación y el subperiodo elegidos', async () => {
+      await abrirCon();
+      const req = evaluaciones();
+      expect(req.request.params.get('asignacionDocenteId')).toBe('41');
+      expect(req.request.params.get('subperiodoAcademicoId')).toBe('9');
+      req.flush([]);
+    });
+
+    it('muestra filas de esqueleto mientras cargan', async () => {
+      const { harness, el } = await abrirCon();
+      expect(el.querySelector('.evaluaciones-cargando')!.textContent).toContain('Cargando evaluaciones…');
+      await responderEvaluaciones(harness, []);
+    });
+
+    it('escritorio: tabla con caption, fecha dd-mm-aaaa y ponderación "30 %", en el orden del backend', async () => {
+      const { harness, el } = await abrirCon();
+      await responderEvaluaciones(harness, LISTA);
+
+      const tabla = el.querySelector('table')!;
+      expect(texto(tabla.querySelector('caption'))).toBe('Evaluaciones de Historia · 1° Medio A, 2do semestre');
+      expect(Array.from(tabla.querySelectorAll('th')).map((th) => texto(th))).toEqual([
+        'Nombre',
+        'Fecha',
+        'Ponderación',
+      ]);
+      const filas = Array.from(tabla.querySelectorAll('tbody tr'));
+      expect(filas.map((f) => f.getAttribute('data-evaluacion'))).toEqual(['1', '2', '3']);
+      expect(texto(filas[0].querySelector('.nombre'))).toBe('Prueba 1');
+      expect(texto(filas[0].querySelector('.fecha'))).toBe('03-08-2026');
+      expect(filas[0].querySelector('time')!.getAttribute('datetime')).toBe('2026-08-03');
+      expect(texto(filas[0].querySelector('.ponderacion'))).toBe('30 %');
+    });
+
+    it('las filas no son interactivas', async () => {
+      const { harness, el } = await abrirCon();
+      await responderEvaluaciones(harness, LISTA);
+      const tbody = el.querySelector('tbody')!;
+      expect(tbody.querySelectorAll('a, button, [tabindex]')).toHaveLength(0);
+    });
+
+    it('móvil: una fila por evaluación con nombre, fecha y ponderación, sin tabla', async () => {
+      esEscritorio.set(false);
+      const { harness, el } = await abrirCon();
+      await responderEvaluaciones(harness, LISTA);
+
+      expect(el.querySelector('table')).toBeNull();
+      const lista = el.querySelector('ul.tarjetas')!;
+      expect(lista.getAttribute('aria-label')).toBe('Evaluaciones de Historia · 1° Medio A, 2do semestre');
+      const tarjetas = lista.querySelectorAll('li.tarjeta');
+      expect(tarjetas).toHaveLength(3);
+      expect(texto(tarjetas[1].querySelector('.nombre'))).toBe('Disertación');
+      expect(texto(tarjetas[1].querySelector('.fecha'))).toBe('14-09-2026');
+      expect(texto(tarjetas[1].querySelector('.ponderacion'))).toBe('Ponderación 20 %');
+    });
+
+    it.each([
+      [[30, 20, 30], 'Suma de ponderaciones: 80 %', 'Faltan 20 % para llegar a 100 %'],
+      [[30, 40, 30], 'Suma de ponderaciones: 100 %', 'Las ponderaciones suman 100 %'],
+      [[60, 50], 'Suma de ponderaciones: 110 %', 'Supera el 100 % por 10'],
+    ])('pie con la suma %o: "%s" y "%s", sin rojo', async (ponderaciones, total, estado) => {
+      const { harness, el } = await abrirCon();
+      await responderEvaluaciones(
+        harness,
+        ponderaciones.map((p, i) => evaluacion(i + 1, `Evaluación ${i + 1}`, `2026-08-0${i + 1}`, p)),
+      );
+
+      const pie = el.querySelector('.suma')!;
+      expect(texto(pie.querySelector('.total'))).toBe(total);
+      expect(texto(pie.querySelector('.estado-suma'))).toBe(estado);
+      expect(pie.outerHTML).not.toContain('rojo');
+      expect(pie.getAttribute('role')).toBeNull();
+    });
+
+    it('subperiodo ABIERTO: "Nueva evaluación" lleva al formulario con la selección', async () => {
+      const { harness, el } = await abrirCon(9);
+      await responderEvaluaciones(harness, LISTA);
+
+      const enlace = el.querySelector<HTMLAnchorElement>('a.nueva')!;
+      expect(texto(enlace)).toBe('Nueva evaluación');
+      expect(enlace.getAttribute('href')).toBe('/evaluaciones/nueva?asignacion=41&subperiodo=9');
+      expect(el.querySelector('.cerrado')).toBeNull();
+    });
+
+    it('subperiodo CERRADO: muestra la lista y el aviso con candado, sin "Nueva evaluación"', async () => {
+      const { harness, el } = await abrirCon(8);
+      await responderEvaluaciones(harness, LISTA);
+
+      expect(el.querySelector('a.nueva')).toBeNull();
+      const aviso = el.querySelector('.cerrado')!;
+      expect(texto(aviso)).toBe('Este subperiodo está cerrado. Puedes revisar sus evaluaciones, pero no crear nuevas.');
+      expect(aviso.querySelector('.icono-candado')!.getAttribute('aria-hidden')).toBe('true');
+      expect(el.querySelectorAll('tbody tr')).toHaveLength(3);
+      expect(el.querySelector('.suma')).not.toBeNull();
+    });
+
+    it('vacío en subperiodo ABIERTO: texto y "Nueva evaluación"', async () => {
+      const { harness, el } = await abrirCon(9);
+      await responderEvaluaciones(harness, []);
+
+      expect(texto(el.querySelector('app-estado-vacio h2'))).toBe('Aún no hay evaluaciones en este subperiodo');
+      expect(el.querySelector('.nueva-vacio')!.getAttribute('href')).toBe(
+        '/evaluaciones/nueva?asignacion=41&subperiodo=9',
+      );
+      expect(el.querySelector('.suma')).toBeNull();
+    });
+
+    it('vacío en subperiodo CERRADO: solo el texto', async () => {
+      const { harness, el } = await abrirCon(8);
+      await responderEvaluaciones(harness, []);
+
+      expect(texto(el.querySelector('app-estado-vacio h2'))).toBe('Aún no hay evaluaciones en este subperiodo');
+      expect(el.querySelector('.nueva-vacio')).toBeNull();
+      expect(el.querySelector('a.nueva')).toBeNull();
+    });
+
+    it('en error muestra "No pudimos cargar las evaluaciones" y Reintentar vuelve a pedir', async () => {
+      const { harness, el } = await abrirCon();
+      await responderEvaluaciones(harness, null, { status: 500, statusText: 'Error' });
+      expect(texto(el.querySelector('app-estado-error h2'))).toBe('No pudimos cargar las evaluaciones');
+
+      el.querySelector<HTMLButtonElement>('app-estado-error .reintentar')!.click();
+      await asentar(harness);
+      await responderEvaluaciones(harness, LISTA);
+      expect(el.querySelector('app-estado-error')).toBeNull();
+      expect(el.querySelectorAll('tbody tr')).toHaveLength(3);
+    });
+
+    it('cambiar de subperiodo vuelve a pedir la lista', async () => {
+      const { harness, el } = await abrirCon(9);
+      await responderEvaluaciones(harness, LISTA);
+
+      await elegir(harness, el, 'select.subperiodo', '8');
+      const req = evaluaciones();
+      expect(req.request.params.get('subperiodoAcademicoId')).toBe('8');
+      req.flush([]);
+    });
+  });
+
+  describe('aviso al volver', () => {
+    async function llegarConAviso() {
+      const harness = await RouterTestingHarness.create();
+      const router = TestBed.inject(Router);
+      await router.navigate(['/evaluaciones'], {
+        queryParams: { asignacion: 41, subperiodo: 9 },
+        state: { aviso: 'Evaluación guardada' },
+      });
+      await asentar(harness);
+      await responderOferta(harness);
+      await responderSubperiodos(harness);
+      return { harness, el: harness.fixture.nativeElement as HTMLElement };
+    }
+
+    it('muestra "Evaluación guardada" en una región aria-live si la navegación lo trae', async () => {
+      const { el } = await llegarConAviso();
+      const region = el.querySelector('[role="status"] .aviso')!;
+      expect(texto(region)).toBe('Evaluación guardada');
+    });
+
+    it('lo quita del historial para que recargar no lo repita', async () => {
+      await llegarConAviso();
+      const estado = TestBed.inject(Location).getState() as Record<string, unknown> | null;
+      expect(estado?.['aviso']).toBeUndefined();
+      expect(TestBed.inject(Location).path()).toBe('/evaluaciones?asignacion=41&subperiodo=9');
+    });
+
+    it('desaparece con la siguiente acción', async () => {
+      const { harness, el } = await llegarConAviso();
+      await elegir(harness, el, 'select.subperiodo', '8');
+      expect(el.querySelector('.aviso')).toBeNull();
+    });
+
+    it('sin aviso en la navegación no muestra nada', async () => {
+      const { harness, el } = await abrir('/evaluaciones?asignacion=41&subperiodo=9');
+      await responderOferta(harness);
+      await responderSubperiodos(harness);
+      expect(el.querySelector('.aviso')).toBeNull();
     });
   });
 
