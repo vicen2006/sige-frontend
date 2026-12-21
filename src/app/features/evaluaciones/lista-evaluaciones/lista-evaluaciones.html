@@ -1,5 +1,6 @@
 <div class="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-sige-tinta/15 pb-4">
-  <h1 class="font-titulo text-3xl font-semibold text-sige-tapa">Evaluaciones</h1>
+  <!-- Mismo alto con o sin "Nueva evaluación": cambiar a un subperiodo cerrado no mueve la página. -->
+  <h1 class="flex min-h-11 items-center font-titulo text-3xl font-semibold text-sige-tapa">Evaluaciones</h1>
   @if (abierto()) {
     <a
       routerLink="/evaluaciones/nueva"
