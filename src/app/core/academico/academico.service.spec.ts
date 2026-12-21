@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { Curso, Matricula } from './academico.models';
+import { Asignatura, Curso, Matricula, SubperiodoAcademico } from './academico.models';
 import { AcademicoService } from './academico.service';
 
 const URL = '/api/academico';
@@ -86,5 +86,38 @@ describe('AcademicoService', () => {
     expect(req.request.params.keys()).toEqual(['docentePersonaRolId']);
     expect(req.request.params.get('docentePersonaRolId')).toBe('7');
     req.flush([]);
+  });
+
+  it('asignaturas no envía params y devuelve la lista', () => {
+    const asignaturas: Asignatura[] = [{ id: 4, nombre: 'Matemática' }];
+    let recibidas: Asignatura[] | undefined;
+    servicio.asignaturas().subscribe((lista) => (recibidas = lista));
+
+    const req = http.expectOne(`${URL}/asignaturas`);
+    expect(req.request.method).toBe('GET');
+    expect(req.request.params.keys()).toEqual([]);
+    req.flush(asignaturas);
+    expect(recibidas).toEqual(asignaturas);
+  });
+
+  it('subperiodos pide los del periodo por la ruta, sin params', () => {
+    const subperiodos: SubperiodoAcademico[] = [
+      {
+        id: 9,
+        periodoAcademicoId: 2,
+        nombre: '1er semestre',
+        fechaInicio: '2026-03-03',
+        fechaTermino: '2026-07-10',
+        estado: 'ABIERTO',
+      },
+    ];
+    let recibidos: SubperiodoAcademico[] | undefined;
+    servicio.subperiodos(2).subscribe((lista) => (recibidos = lista));
+
+    const req = http.expectOne(`${URL}/periodos-academicos/2/subperiodos`);
+    expect(req.request.method).toBe('GET');
+    expect(req.request.params.keys()).toEqual([]);
+    req.flush(subperiodos);
+    expect(recibidos).toEqual(subperiodos);
   });
 });

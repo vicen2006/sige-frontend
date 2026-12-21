@@ -4,12 +4,14 @@ import { Observable } from 'rxjs';
 import { ENTORNO } from '../config/entorno';
 import {
   AsignacionDocente,
+  Asignatura,
   Curso,
   EstadoMatricula,
   EstadoPeriodo,
   Matricula,
   NivelEducativo,
   PeriodoAcademico,
+  SubperiodoAcademico,
 } from './academico.models';
 
 const URL_ACADEMICO = `${ENTORNO.apiUrl}/academico`;
@@ -42,5 +44,15 @@ export class AcademicoService {
   asignacionesDocente(docentePersonaRolId: number): Observable<AsignacionDocente[]> {
     const params = new HttpParams().set('docentePersonaRolId', docentePersonaRolId);
     return this.http.get<AsignacionDocente[]>(`${URL_ACADEMICO}/asignaciones-docente`, { params });
+  }
+
+  asignaturas(): Observable<Asignatura[]> {
+    return this.http.get<Asignatura[]>(`${URL_ACADEMICO}/asignaturas`);
+  }
+
+  subperiodos(periodoId: number): Observable<SubperiodoAcademico[]> {
+    return this.http.get<SubperiodoAcademico[]>(
+      `${URL_ACADEMICO}/periodos-academicos/${periodoId}/subperiodos`,
+    );
   }
 }

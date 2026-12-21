@@ -48,9 +48,33 @@ export interface AsignacionDocente {
   estado: EstadoVigencia;
 }
 
+// Refleja AsignaturaResponse
+export interface Asignatura {
+  id: number;
+  nombre: string;
+}
+
+// Refleja SubperiodoAcademicoResponse
+export interface SubperiodoAcademico {
+  id: number;
+  periodoAcademicoId: number;
+  nombre: string;
+  fechaInicio: string; // AAAA-MM-DD
+  fechaTermino: string; // AAAA-MM-DD
+  estado: EstadoPeriodo;
+}
+
 // Para mostrar: "1° Medio A" = `${nivel.nombre} ${curso.paralelo}`
 export interface CursoConNombre {
   id: number;
   nombre: string;
+  periodoAcademicoId: number;
+}
+
+// Para mostrar: "Matemática · 1° Medio A"
+export interface AsignacionConNombre {
+  id: number; // asignacionDocenteId
+  nombre: string;
+  cursoId: number;
   periodoAcademicoId: number;
 }

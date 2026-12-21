@@ -32,6 +32,14 @@ describe('MENU_POR_ROL', () => {
       icono: 'sige-anotacion',
     });
   });
+
+  it('solo DOCENTE tiene "Evaluaciones"', () => {
+    expect(MENU_POR_ROL.DOCENTE).toContainEqual({ etiqueta: 'Evaluaciones', ruta: '/evaluaciones', icono: 'clipboard-list' });
+    const otros: Rol[] = ['ESTUDIANTE', 'APODERADO', 'INSPECTOR', 'ADMINISTRATIVO', 'DIRECTIVO'];
+    for (const rol of otros) {
+      expect(MENU_POR_ROL[rol].some((item) => item.ruta === '/evaluaciones')).toBe(false);
+    }
+  });
 });
 
 describe('partirMenuMovil', () => {
