@@ -1,6 +1,6 @@
 # SPEC 11 — Evaluaciones del docente
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 01, SPEC 02, SPEC 05, SPEC 06, SPEC 10
 > **Fecha:** 2026-12-20
 > **Objetivo:** Que el DOCENTE elija una asignación y un subperiodo, vea sus evaluaciones con la suma de ponderaciones y cree evaluaciones nuevas en subperiodos abiertos.
