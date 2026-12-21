@@ -1,0 +1,23 @@
+:host {
+  display: block;
+}
+
+select {
+  font: inherit;
+  cursor: pointer;
+}
+
+.control:focus-visible {
+  outline: 2px solid var(--color-sige-tinta);
+  outline-offset: 2px;
+}
+
+/* Cada selector ocupa su ancho natural y baja de línea antes de quedar angosto. */
+.campo {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.campo-ancho {
+  flex-basis: 18rem;
+}

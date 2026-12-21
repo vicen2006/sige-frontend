@@ -259,6 +259,35 @@ describe('rutas de la aplicación', () => {
     });
   });
 
+  describe('evaluaciones', () => {
+    afterEach(() => TestBed.inject(AuthService).cerrarSesion());
+
+    it('DOCENTE entra a /evaluaciones dentro del marco', async () => {
+      localStorage.setItem('sige:sesion:v1', crearToken([{ personaRolId: 3, rol: 'DOCENTE' }]));
+      TestBed.inject(AuthService).restaurar();
+      const harness = await RouterTestingHarness.create('/evaluaciones');
+      const el = harness.fixture.nativeElement as HTMLElement;
+
+      expect(TestBed.inject(Router).url).toBe('/evaluaciones');
+      expect(el.querySelector('app-shell main app-lista-evaluaciones')).not.toBeNull();
+      expect(document.title).toBe('Evaluaciones · SIGE Escolar');
+    });
+
+    for (const rol of ['DIRECTIVO', 'INSPECTOR', 'ADMINISTRATIVO', 'APODERADO', 'ESTUDIANTE']) {
+      it(`${rol} es redirigido a /sin-permiso desde /evaluaciones`, async () => {
+        localStorage.setItem('sige:sesion:v1', crearToken([{ personaRolId: 3, rol }]));
+        TestBed.inject(AuthService).restaurar();
+        await RouterTestingHarness.create('/evaluaciones');
+        expect(TestBed.inject(Router).url).toBe('/sin-permiso');
+      });
+    }
+
+    it('sin sesión, /evaluaciones lleva a /login con retorno', async () => {
+      await RouterTestingHarness.create('/evaluaciones');
+      expect(TestBed.inject(Router).url).toBe('/login?retorno=%2Fevaluaciones');
+    });
+  });
+
   describe('páginas de sistema', () => {
     afterEach(() => TestBed.inject(AuthService).cerrarSesion());
 

@@ -312,11 +312,13 @@ describe('Shell', () => {
   it('la navegación muestra los ítems del rol activo', async () => {
     const { el } = await abrir();
     const enlaces = el.querySelectorAll<HTMLAnchorElement>('nav a');
-    expect(enlaces).toHaveLength(2);
+    expect(enlaces).toHaveLength(3);
     expect(enlaces[0].textContent!.trim()).toBe('Inicio');
     expect(enlaces[0].getAttribute('href')).toBe('/docente');
     expect(enlaces[1].textContent!.trim()).toBe('Anotaciones');
     expect(enlaces[1].getAttribute('href')).toBe('/anotaciones/estudiantes');
+    expect(enlaces[2].textContent!.trim()).toBe('Evaluaciones');
+    expect(enlaces[2].getAttribute('href')).toBe('/evaluaciones');
   });
 
   it('la zona de contenido es un main con id="contenido"', async () => {

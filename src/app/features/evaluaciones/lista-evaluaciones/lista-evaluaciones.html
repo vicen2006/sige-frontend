@@ -1,0 +1,93 @@
+<div class="mb-4 border-b border-sige-tinta/15 pb-4">
+  <h1 class="font-titulo text-3xl font-semibold text-sige-tapa">Evaluaciones</h1>
+</div>
+
+<section class="seleccion" aria-label="Elegir asignatura y subperiodo">
+  <!-- Cargando va primero: al reintentar se ve el esqueleto, no el error anterior. -->
+  @if (oferta.isLoading()) {
+    <app-estado-carga class="opciones-cargando" [filas]="2" etiqueta="Cargando tus asignaturas…" />
+  } @else if (oferta.error(); as error) {
+    <app-estado-error [error]="error" titulo="No pudimos cargar tus asignaturas" (reintentar)="oferta.reload()" />
+  } @else if (oferta.hasValue()) {
+    @let datos = oferta.value();
+    @if (datos.periodos.length === 0) {
+      <app-estado-vacio
+        titulo="No hay un año escolar abierto"
+        mensaje="Cuando se abra el año escolar, podrás ver tus evaluaciones."
+      />
+    } @else {
+      <div class="selectores flex flex-wrap gap-4">
+        @if (datos.periodos.length > 1) {
+          <div class="campo flex flex-col gap-1">
+            <label for="evaluaciones-periodo" class="text-sm font-medium">Año escolar</label>
+            <select
+              id="evaluaciones-periodo"
+              class="control periodo min-h-11 w-full rounded-sm border border-sige-tapa/60 bg-sige-blanco px-2"
+              (change)="alCambiarPeriodo($any($event.target).value)"
+            >
+              @for (p of datos.periodos; track p.id) {
+                <option [value]="p.id" [selected]="p.id === periodoId()">{{ p.nombreAnio }}</option>
+              }
+            </select>
+          </div>
+        }
+
+        @if (asignacionesDelPeriodo().length > 0) {
+          <div class="campo campo-ancho flex flex-col gap-1">
+            <label for="evaluaciones-asignacion" class="text-sm font-medium">Asignatura y curso</label>
+            <select
+              id="evaluaciones-asignacion"
+              class="control asignacion min-h-11 w-full rounded-sm border border-sige-tapa/60 bg-sige-blanco px-2"
+              (change)="alCambiarAsignacion($any($event.target).value)"
+            >
+              @for (a of asignacionesDelPeriodo(); track a.id) {
+                <option [value]="a.id" [selected]="a.id === asignacion()?.id">{{ a.nombre }}</option>
+              }
+            </select>
+          </div>
+        }
+
+        @if (asignacion() !== null && subperiodos.hasValue() && subperiodos.value().length > 0) {
+          <div class="campo flex flex-col gap-1">
+            <label for="evaluaciones-subperiodo" class="text-sm font-medium">Subperiodo</label>
+            <select
+              id="evaluaciones-subperiodo"
+              class="control subperiodo min-h-11 w-full rounded-sm border border-sige-tapa/60 bg-sige-blanco px-2"
+              (change)="alCambiarSubperiodo($any($event.target).value)"
+            >
+              @for (s of subperiodos.value(); track s.id) {
+                <option [value]="s.id" [selected]="s.id === subperiodo()?.id">
+                  {{ s.nombre }}{{ s.estado === 'CERRADO' ? ' · Cerrado' : '' }}
+                </option>
+              }
+            </select>
+          </div>
+        }
+      </div>
+
+      @if (asignacionesDelPeriodo().length === 0) {
+        <app-estado-vacio
+          titulo="No tienes asignaturas asignadas este año"
+          mensaje="Si crees que falta alguna, consulta con la dirección del establecimiento."
+        />
+      } @else if (asignacion() !== null) {
+        @if (subperiodos.isLoading()) {
+          <app-estado-carga class="subperiodos-cargando mt-4" [filas]="1" etiqueta="Cargando subperiodos…" />
+        } @else if (subperiodos.error(); as error) {
+          <app-estado-error [error]="error" titulo="No pudimos cargar los subperiodos" (reintentar)="subperiodos.reload()" />
+        } @else if (subperiodos.hasValue()) {
+          @if (subperiodos.value().length === 0) {
+            <app-estado-vacio
+              titulo="Este año escolar aún no tiene subperiodos"
+              mensaje="Cuando la dirección los cree, podrás registrar evaluaciones."
+            />
+          } @else if (subperiodo(); as s) {
+            <p class="rango mt-2 text-sige-tapa">
+              Del {{ formatearFecha(s.fechaInicio) }} al {{ formatearFecha(s.fechaTermino) }}
+            </p>
+          }
+        }
+      }
+    }
+  }
+</section>

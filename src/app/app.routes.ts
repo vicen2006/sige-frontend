@@ -69,6 +69,13 @@ export const routes: Routes = [
           import('./features/anotaciones/nueva-anotacion/nueva-anotacion').then((m) => m.NuevaAnotacion),
       },
       {
+        path: 'evaluaciones',
+        canActivate: [rolGuard('DOCENTE')],
+        title: 'Evaluaciones · SIGE Escolar',
+        loadComponent: () =>
+          import('./features/evaluaciones/lista-evaluaciones/lista-evaluaciones').then((m) => m.ListaEvaluaciones),
+      },
+      {
         path: 'sin-permiso',
         title: 'Sin permiso · SIGE Escolar',
         loadComponent: () => import('./features/sistema/sin-permiso/sin-permiso').then((m) => m.SinPermiso),
