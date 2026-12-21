@@ -1,6 +1,6 @@
 # SPEC 11 — Evaluaciones del docente
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 01, SPEC 02, SPEC 05, SPEC 06, SPEC 10
 > **Fecha:** 2026-12-20
 > **Objetivo:** Que el DOCENTE elija una asignación y un subperiodo, vea sus evaluaciones con la suma de ponderaciones y cree evaluaciones nuevas en subperiodos abiertos.
@@ -184,26 +184,26 @@ Textos de estados:
 
 ## Criterios de aceptación
 
-- [ ] `ng build` sin errores ni advertencias nuevas y `npm test` pasa todas las pruebas.
-- [ ] Probado contra el backend real: crear una evaluación funciona y aparece en la lista en su lugar por fecha.
-- [ ] El body de crear contiene solo `asignacionDocenteId`, `subperiodoAcademicoId`, `nombre`, `fecha` y `ponderacion`.
-- [ ] DOCENTE ve el ítem "Evaluaciones" y llega a `/evaluaciones`; DIRECTIVO, INSPECTOR, ADMINISTRATIVO, APODERADO y ESTUDIANTE llegan a `/sin-permiso` en `/evaluaciones` y `/evaluaciones/nueva`.
-- [ ] El selector solo ofrece asignaciones VIGENTE del docente en años abiertos, con nombres "Asignatura · Curso" y sin ids visibles.
-- [ ] Al entrar sin params se eligen la primera asignación y el subperiodo que contiene hoy (o el primero abierto, o el último), y la URL los refleja.
-- [ ] Recargar `/evaluaciones?asignacion=&subperiodo=` muestra la misma selección.
-- [ ] La suma de ponderaciones y su texto son correctos para sumas bajo, igual y sobre 100, sin color rojo.
-- [ ] Con un subperiodo CERRADO la lista se ve, no aparece **Nueva evaluación** y el aviso de cerrado se lee como texto.
-- [ ] Abrir `/evaluaciones/nueva` con un subperiodo CERRADO o params inválidos lleva a `/evaluaciones`.
-- [ ] Un nombre vacío o de más de 150 caracteres, una fecha fuera del rango del subperiodo y una ponderación 0, 101 o decimal no se envían y muestran su mensaje.
-- [ ] El aviso de suma sobre 100 aparece en el formulario y no impide guardar.
-- [ ] Guardar dos veces seguidas crea una sola evaluación.
-- [ ] Al guardar, se vuelve a la lista con "Evaluación guardada", y recargar no repite el aviso.
-- [ ] Un error 422 del backend se ve con su `mensaje` y lo escrito sigue en los campos.
-- [ ] Salir de `/evaluaciones/nueva` con cambios pide confirmación; sin cambios no la pide.
-- [ ] Con el backend apagado, opciones, subperiodos y lista muestran su error y **Reintentar** vuelve a cargar.
-- [ ] Todo el flujo se completa solo con teclado, con foco visible.
-- [ ] A 375 px la lista son tarjetas y el formulario es de una columna, sin desplazamiento horizontal, con controles de al menos 44 px.
-- [ ] El rojo de marca no aparece como texto; ningún estado depende solo del color.
+- [X] `ng build` sin errores ni advertencias nuevas y `npm test` pasa todas las pruebas.
+- [X] Probado contra el backend real: crear una evaluación funciona y aparece en la lista en su lugar por fecha.
+- [X] El body de crear contiene solo `asignacionDocenteId`, `subperiodoAcademicoId`, `nombre`, `fecha` y `ponderacion`.
+- [X] DOCENTE ve el ítem "Evaluaciones" y llega a `/evaluaciones`; DIRECTIVO, INSPECTOR, ADMINISTRATIVO, APODERADO y ESTUDIANTE llegan a `/sin-permiso` en `/evaluaciones` y `/evaluaciones/nueva`.
+- [X] El selector solo ofrece asignaciones VIGENTE del docente en años abiertos, con nombres "Asignatura · Curso" y sin ids visibles.
+- [X] Al entrar sin params se eligen la primera asignación y el subperiodo que contiene hoy (o el primero abierto, o el último), y la URL los refleja.
+- [X] Recargar `/evaluaciones?asignacion=&subperiodo=` muestra la misma selección.
+- [X] La suma de ponderaciones y su texto son correctos para sumas bajo, igual y sobre 100, sin color rojo.
+- [X] Con un subperiodo CERRADO la lista se ve, no aparece **Nueva evaluación** y el aviso de cerrado se lee como texto.
+- [X] Abrir `/evaluaciones/nueva` con un subperiodo CERRADO o params inválidos lleva a `/evaluaciones`.
+- [X] Un nombre vacío o de más de 150 caracteres, una fecha fuera del rango del subperiodo y una ponderación 0, 101 o decimal no se envían y muestran su mensaje.
+- [X] El aviso de suma sobre 100 aparece en el formulario y no impide guardar.
+- [X] Guardar dos veces seguidas crea una sola evaluación.
+- [X] Al guardar, se vuelve a la lista con "Evaluación guardada", y recargar no repite el aviso.
+- [X] Un error 422 del backend se ve con su `mensaje` y lo escrito sigue en los campos.
+- [X] Salir de `/evaluaciones/nueva` con cambios pide confirmación; sin cambios no la pide.
+- [X] Con el backend apagado, opciones, subperiodos y lista muestran su error y **Reintentar** vuelve a cargar.
+- [X] Todo el flujo se completa solo con teclado, con foco visible.
+- [X] A 375 px la lista son tarjetas y el formulario es de una columna, sin desplazamiento horizontal, con controles de al menos 44 px.
+- [X] El rojo de marca no aparece como texto; ningún estado depende solo del color.
 
 ## Decisiones
 
