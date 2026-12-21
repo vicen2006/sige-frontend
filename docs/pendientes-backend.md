@@ -23,6 +23,9 @@ Cosas que el frontend necesita y que el backend aún no ofrece. Se actualiza al 
 - [ ] Verificar que ningún cliente Feign interno dependa de RUT/correo/teléfono de `GET /personas/{id}` (ahora devuelve versión pública sin headers).
 - [ ] Auditoría de matrículas: el actor de rol queda `null` si quien actúa es DIRECTIVO.
 - [ ] Opcional: validar que las ponderaciones de un subperiodo sumen 100.
+- [ ] Evaluaciones: comprobar que `asignacionDocenteId` pertenezca al docente del token y esté VIGENTE, al crear (`POST /api/notas/evaluaciones`) y al listar (`GET /api/notas/evaluaciones`). Hoy solo lo aplica la interfaz.
+- [ ] Evaluaciones: documentar en el contrato que `nombre` de `CrearEvaluacionRequest` tiene máximo 150 caracteres (`VARCHAR(150) NOT NULL`) y validar el largo antes de insertar (hoy no se valida y puede terminar en 500).
+- [ ] Evaluaciones: comprobar que `subperiodoAcademicoId` pertenezca al año (periodo académico) del curso de la asignación.
 - [ ] Límites contra fuerza bruta en el login y CORS de producción.
 - [ ] Roles duplicados: restricción única en la BD para un rol `ACTIVO` por persona (hoy el 409 solo se valida en el servicio y dos asignaciones simultáneas pueden duplicarlo), y desactivar las filas duplicadas creadas antes de esa validación.
 
