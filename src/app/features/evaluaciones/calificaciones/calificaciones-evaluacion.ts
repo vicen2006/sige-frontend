@@ -175,14 +175,12 @@ export class CalificacionesEvaluacion implements ConCambiosSinGuardar {
     () => this.carga.hasValue() && this.carga.value().tipo === 'no-encontrada',
   );
 
-  /** "Matemática · 1° Medio A · 1er semestre · 15-04-2026 · 30 %" */
-  protected readonly detalle = computed(() => {
+  /** "Matemática · 1° Medio A · 1er semestre · 15-04-2026 · 30 %", en partes que no se cortan por dentro. */
+  protected readonly detalle = computed<string[]>(() => {
     const datos = this.datos();
-    if (datos === null) return '';
+    if (datos === null) return [];
     const { asignacion, subperiodo, evaluacion } = datos;
-    return [asignacion.nombre, subperiodo.nombre, formatearFecha(evaluacion.fecha), porcentaje(evaluacion.ponderacion)].join(
-      ' · ',
-    );
+    return [asignacion.nombre, subperiodo.nombre, formatearFecha(evaluacion.fecha), porcentaje(evaluacion.ponderacion)];
   });
 
   protected readonly paramsVolver = computed(() => {
