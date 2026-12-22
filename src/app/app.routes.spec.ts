@@ -284,7 +284,18 @@ describe('rutas de la aplicación', () => {
       expect(document.title).toBe('Nueva evaluación · SIGE Escolar');
     });
 
-    for (const ruta of ['/evaluaciones', '/evaluaciones/nueva']) {
+    it('DOCENTE entra a /evaluaciones/{id}/calificaciones dentro del marco', async () => {
+      localStorage.setItem('sige:sesion:v1', crearToken([{ personaRolId: 3, rol: 'DOCENTE' }]));
+      TestBed.inject(AuthService).restaurar();
+      const harness = await RouterTestingHarness.create('/evaluaciones/21/calificaciones');
+      const el = harness.fixture.nativeElement as HTMLElement;
+
+      expect(TestBed.inject(Router).url).toBe('/evaluaciones/21/calificaciones');
+      expect(el.querySelector('app-shell main app-calificaciones-evaluacion')).not.toBeNull();
+      expect(document.title).toBe('Calificaciones · SIGE Escolar');
+    });
+
+    for (const ruta of ['/evaluaciones', '/evaluaciones/nueva', '/evaluaciones/21/calificaciones']) {
       for (const rol of ['DIRECTIVO', 'INSPECTOR', 'ADMINISTRATIVO', 'APODERADO', 'ESTUDIANTE']) {
         it(`${rol} es redirigido a /sin-permiso desde ${ruta}`, async () => {
           localStorage.setItem('sige:sesion:v1', crearToken([{ personaRolId: 3, rol }]));

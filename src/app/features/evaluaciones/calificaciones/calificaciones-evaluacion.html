@@ -1,0 +1,42 @@
+<!-- Cargando va primero: al reintentar se ve el esqueleto, no el error anterior. -->
+@if (carga.isLoading()) {
+  <div class="encabezado mb-4 border-b border-sige-tinta/15 pb-4">
+    <h1 class="font-titulo text-3xl font-semibold text-sige-tapa">Calificaciones</h1>
+    <app-estado-carga class="encabezado-cargando mt-2" [filas]="1" etiqueta="Cargando la evaluación…" />
+  </div>
+  <app-estado-carga class="filas-cargando" [filas]="filasEsqueleto" etiqueta="Cargando las notas…" />
+} @else if (carga.error(); as error) {
+  <div class="encabezado mb-4 border-b border-sige-tinta/15 pb-4">
+    <h1 class="font-titulo text-3xl font-semibold text-sige-tapa">Calificaciones</h1>
+  </div>
+  <app-estado-error [error]="error" titulo="No pudimos cargar las calificaciones" (reintentar)="carga.reload()" />
+} @else if (noEncontrada()) {
+  <div class="encabezado mb-4 border-b border-sige-tinta/15 pb-4">
+    <h1 class="font-titulo text-3xl font-semibold text-sige-tapa">Calificaciones</h1>
+  </div>
+  <app-estado-vacio
+    class="no-encontrada"
+    titulo="No encontramos esta evaluación"
+    mensaje="Puede que la dirección esté mal escrita o que la evaluación no sea de tus asignaturas."
+  >
+    <a
+      routerLink="/evaluaciones"
+      class="ir-evaluaciones inline-flex min-h-11 items-center rounded-sm bg-sige-tinta px-5 font-medium text-sige-blanco hover:bg-sige-tapa"
+    >
+      Ir a evaluaciones
+    </a>
+  </app-estado-vacio>
+} @else if (datos(); as d) {
+  <div class="encabezado mb-4 border-b border-sige-tinta/15 pb-4">
+    <a
+      routerLink="/evaluaciones"
+      [queryParams]="paramsVolver()"
+      class="volver -ml-2 mb-2 inline-flex min-h-11 items-center gap-1.5 rounded-sm px-2 font-medium text-sige-tinta underline-offset-4 hover:bg-sige-tinta/5 hover:underline"
+    >
+      <span class="icono icono-volver" aria-hidden="true"></span>
+      Volver a evaluaciones
+    </a>
+    <h1 class="titulo font-titulo text-3xl font-semibold text-pretty text-sige-tapa">{{ d.evaluacion.nombre }}</h1>
+    <p class="detalle mt-1 text-sige-tapa tabular-nums">{{ detalle() }}</p>
+  </div>
+}
