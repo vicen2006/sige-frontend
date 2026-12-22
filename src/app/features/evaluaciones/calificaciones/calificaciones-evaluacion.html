@@ -1,0 +1,250 @@
+<!-- Cargando va primero: al reintentar se ve el esqueleto, no el error anterior. -->
+@if (carga.isLoading()) {
+  <div class="encabezado mb-4 border-b border-sige-tinta/15 pb-4">
+    <h1 class="font-titulo text-3xl font-semibold text-sige-tapa">Calificaciones</h1>
+    <app-estado-carga class="encabezado-cargando mt-2" [filas]="1" etiqueta="Cargando la evaluación…" />
+  </div>
+  <app-estado-carga class="filas-cargando" [filas]="filasEsqueleto" etiqueta="Cargando las notas…" />
+} @else if (carga.error(); as error) {
+  <div class="encabezado mb-4 border-b border-sige-tinta/15 pb-4">
+    <h1 class="font-titulo text-3xl font-semibold text-sige-tapa">Calificaciones</h1>
+  </div>
+  <app-estado-error [error]="error" titulo="No pudimos cargar las calificaciones" (reintentar)="carga.reload()" />
+} @else if (noEncontrada()) {
+  <div class="encabezado mb-4 border-b border-sige-tinta/15 pb-4">
+    <h1 class="font-titulo text-3xl font-semibold text-sige-tapa">Calificaciones</h1>
+  </div>
+  <app-estado-vacio
+    class="no-encontrada"
+    titulo="No encontramos esta evaluación"
+    mensaje="Puede que la dirección esté mal escrita o que la evaluación no sea de tus asignaturas."
+  >
+    <a
+      routerLink="/evaluaciones"
+      class="ir-evaluaciones inline-flex min-h-11 items-center rounded-sm bg-sige-tinta px-5 font-medium text-sige-blanco hover:bg-sige-tapa"
+    >
+      Ir a evaluaciones
+    </a>
+  </app-estado-vacio>
+} @else if (datos(); as d) {
+  <div class="encabezado mb-4 border-b border-sige-tinta/15 pb-4">
+    <a
+      routerLink="/evaluaciones"
+      [queryParams]="paramsVolver()"
+      class="volver -ml-2 mb-2 inline-flex min-h-11 items-center gap-1.5 rounded-sm px-2 font-medium text-sige-tinta underline-offset-4 hover:bg-sige-tinta/5 hover:underline"
+    >
+      <span class="icono icono-volver" aria-hidden="true"></span>
+      Volver a evaluaciones
+    </a>
+    <h1 class="titulo font-titulo text-3xl font-semibold text-pretty text-sige-tapa">{{ d.evaluacion.nombre }}</h1>
+    <p class="detalle mt-1 text-sige-tapa tabular-nums">
+      @for (parte of detalle(); track $index) {
+        @if (!$first) {<span aria-hidden="true"> · </span>}<span class="whitespace-nowrap">{{ parte }}</span>
+      }
+    </p>
+    @if (filas().length > 0) {
+      <!-- Informa, no es un error: color de texto normal. -->
+      <p class="progreso mt-2 font-semibold text-sige-tapa tabular-nums">{{ progreso() }}</p>
+    }
+  </div>
+
+  @if (cerrado()) {
+    <!-- El candado y el texto dicen lo mismo que el color: no depende solo de él. -->
+    <p class="cerrado mb-4 flex max-w-5xl items-start gap-2 rounded-sm border border-sige-tapa/30 bg-sige-tapa/5 p-3 text-sige-tapa">
+      <span class="icono icono-candado mt-0.5 shrink-0" aria-hidden="true"></span>
+      Este subperiodo está cerrado. Puedes revisar las notas, pero no modificarlas.
+    </p>
+  }
+
+  @if (filas().length === 0) {
+    <app-estado-vacio
+      class="vacio"
+      titulo="Este curso no tiene estudiantes con matrícula activa"
+      mensaje="Cuando haya estudiantes matriculados, podrás registrar sus notas."
+    />
+  } @else if (esEscritorio()) {
+    <div class="tabla-contenedor max-w-5xl rounded-lg border border-sige-tinta/15 bg-sige-blanco">
+      <table class="tabla w-full border-collapse text-left">
+        <caption class="sr-only">{{ descripcionLista() }}</caption>
+        <thead>
+          <tr class="border-b border-sige-tinta/15">
+            <th scope="col" class="text-sm font-semibold">Estudiante</th>
+            <th scope="col" class="col-nota text-sm font-semibold">Nota</th>
+            <th scope="col" class="col-estado text-sm font-semibold">Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (f of filas(); track f.estudianteId) {
+            @let nombre = nombres.estado(f.estudianteId);
+            <tr class="fila border-b border-sige-tinta/15 last:border-b-0" [attr.data-estudiante]="f.estudianteId">
+              <td class="estudiante">
+                <app-nombre-estudiante
+                  [estado]="nombre"
+                  [idNombre]="'nombre-' + f.estudianteId"
+                  (reintentar)="nombres.reintentar(f.estudianteId)"
+                />
+              </td>
+              <td class="celda-nota">
+                <ng-container *ngTemplateOutlet="nota; context: { $implicit: f, habilitado: nombre.tipo === 'listo', movil: false }" />
+              </td>
+              <td class="estado">
+                <ng-container *ngTemplateOutlet="estado; context: { $implicit: f }" />
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <!-- Móvil: una sola superficie con una fila por estudiante (sin tarjetas dentro de tarjetas). -->
+    <ul role="list" class="filas-movil rounded-lg border border-sige-tinta/15 bg-sige-blanco" [attr.aria-label]="descripcionLista()">
+      @for (f of filas(); track f.estudianteId) {
+        @let nombre = nombres.estado(f.estudianteId);
+        <li class="fila grid gap-1.5 border-b border-sige-tinta/15 px-4 py-2.5 last:border-b-0" [attr.data-estudiante]="f.estudianteId">
+          <app-nombre-estudiante
+            class="estudiante"
+            [estado]="nombre"
+            [idNombre]="'nombre-' + f.estudianteId"
+            (reintentar)="nombres.reintentar(f.estudianteId)"
+          />
+          <!-- Campo y estado en la misma línea mientras quepan: menos alto por fila sin perder los 44 px. -->
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <div class="celda-nota">
+              <ng-container *ngTemplateOutlet="nota; context: { $implicit: f, habilitado: nombre.tipo === 'listo', movil: true }" />
+            </div>
+            <div class="estado min-w-0 text-sm">
+              <ng-container *ngTemplateOutlet="estado; context: { $implicit: f }" />
+            </div>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+
+  @if (!cerrado() && filas().length > 0) {
+    <!-- Al pie; en móvil queda fija mientras se recorre la lista. No se guarda solo. -->
+    <div
+      class="acciones mt-4 flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-sige-tinta/15 bg-sige-papel py-3 max-lg:sticky max-lg:bottom-0"
+    >
+      <div class="min-w-0">
+        <p class="contador font-semibold text-sige-tapa tabular-nums">{{ textoCambios() }}</p>
+        <div role="alert">
+          @if (resumenErrores(); as resumen) {
+            <p class="resumen-errores mt-1 flex items-start gap-1.5 font-semibold text-sige-rojo-alerta">
+              <span class="icono icono-alerta mt-0.5 shrink-0" aria-hidden="true"></span>
+              {{ resumen }}
+            </p>
+          }
+        </div>
+      </div>
+      <button
+        type="button"
+        class="guardar inline-flex min-h-11 items-center justify-center rounded-sm bg-sige-tinta px-5 font-medium text-sige-blanco hover:bg-sige-tapa disabled:cursor-progress disabled:opacity-85"
+        [disabled]="guardando()"
+        (click)="guardar()"
+      >
+        {{ guardando() ? 'Guardando…' : 'Guardar' }}
+      </button>
+    </div>
+  }
+
+  <!-- Siempre en la página: así el lector anuncia el aviso, también si el subperiodo se cerró al guardar. -->
+  <div role="status" class="aviso-guardado">
+    @if (aviso(); as texto) {
+      <p class="aviso mt-3 text-sige-tapa">{{ texto }}</p>
+    }
+  </div>
+
+  @if (sinMatricula().length > 0) {
+    <section class="sin-matricula mt-8 max-w-5xl" aria-labelledby="sin-matricula-titulo">
+      <h2 id="sin-matricula-titulo" class="mb-2 font-titulo text-xl font-semibold text-sige-tapa">
+        Estudiantes sin matrícula activa con nota
+      </h2>
+      <ul role="list" class="rounded-lg border border-sige-tinta/15 bg-sige-blanco">
+        @for (n of sinMatricula(); track n.estudianteId) {
+          <li
+            class="nota-sin-matricula flex items-center justify-between gap-3 border-b border-sige-tinta/15 px-4 py-2 last:border-b-0"
+            [attr.data-estudiante]="n.estudianteId"
+          >
+            <app-nombre-estudiante
+              [estado]="nombres.estado(n.estudianteId)"
+              (reintentar)="nombres.reintentar(n.estudianteId)"
+            />
+            <ng-container *ngTemplateOutlet="notaTexto; context: { $implicit: n.resultado }" />
+          </li>
+        }
+      </ul>
+    </section>
+  }
+}
+
+<!-- Nota de una fila: texto en modo CERRADO; si no, el campo. -->
+<ng-template #nota let-f let-habilitado="habilitado" let-movil="movil">
+  @if (cerrado()) {
+    <ng-container *ngTemplateOutlet="notaTexto; context: { $implicit: f.guardada }" />
+  } @else {
+    @let bajo = bajoAprobacion(f.texto);
+    <div class="flex items-center gap-2">
+      <span class="sr-only" [id]="'etiqueta-nota-' + f.estudianteId">Nota de</span>
+      <input
+        type="text"
+        inputmode="decimal"
+        autocomplete="off"
+        enterkeyhint="next"
+        class="nota control rounded-sm border bg-sige-blanco text-right tabular-nums disabled:cursor-not-allowed disabled:bg-sige-tapa/5"
+        [class]="movil ? 'min-h-11 w-24 px-3' : 'min-h-9 w-20 px-2'"
+        [class.border-sige-tapa/60]="f.error === null"
+        [class.border-sige-rojo-alerta]="f.error !== null"
+        [class.text-sige-tapa]="!bajo"
+        [class.text-sige-rojo-alerta]="bajo"
+        [id]="'nota-' + f.estudianteId"
+        [value]="f.texto"
+        [disabled]="!habilitado"
+        [readOnly]="guardando()"
+        [attr.aria-labelledby]="'etiqueta-nota-' + f.estudianteId + ' nombre-' + f.estudianteId"
+        [attr.aria-invalid]="f.error !== null ? 'true' : null"
+        [attr.aria-describedby]="describir(f, bajo)"
+        (input)="alEscribir(f.estudianteId, $any($event.target).value)"
+        (blur)="alSalir(f.estudianteId)"
+        (keydown)="alTeclear($event, f.estudianteId)"
+      />
+      @if (bajo) {
+        <span class="bajo text-sm font-semibold whitespace-nowrap text-sige-rojo-alerta" [id]="'bajo-' + f.estudianteId">
+          {{ textoNotaAprobacion }}
+        </span>
+      }
+    </div>
+  }
+</ng-template>
+
+<!-- Columna Estado: vacío, "Sin guardar", "Guardando…", "Guardada" o el error (asociado al campo). -->
+<ng-template #estado let-f>
+  @if (f.error !== null) {
+    <p class="error-fila flex items-start gap-1.5 text-sige-rojo-alerta" [id]="'error-nota-' + f.estudianteId">
+      <span class="icono icono-alerta mt-0.5 shrink-0" aria-hidden="true"></span>
+      {{ f.error }}
+    </p>
+  } @else {
+    <span class="texto-estado inline-flex items-center gap-1.5 text-sige-tapa">
+      @if (f.estado === 'guardada') {
+        <span class="icono icono-hecho shrink-0 text-sige-tinta" aria-hidden="true"></span>
+      }
+      {{ textoEstado(f) }}
+    </span>
+  }
+</ng-template>
+
+<!-- Nota como texto, con la marca "Bajo 4,0" (nunca solo el color). -->
+<ng-template #notaTexto let-valor>
+  @if (valor === null) {
+    <span class="nota-texto tabular-nums">Sin nota</span>
+  } @else {
+    @let bajo = bajoAprobacion(formatearNota(valor));
+    <span class="nota-texto inline-flex items-center gap-2 tabular-nums" [class.text-sige-rojo-alerta]="bajo">
+      {{ formatearNota(valor) }}
+      @if (bajo) {
+        <span class="bajo text-sm font-semibold">{{ textoNotaAprobacion }}</span>
+      }
+    </span>
+  }
+</ng-template>

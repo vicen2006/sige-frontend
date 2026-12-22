@@ -35,7 +35,8 @@ export function aQueryParams(asignacionId: number | null, subperiodoId: number |
   return params;
 }
 
-function enteroPositivo(valor: string | null): number | null {
+/** `"21"` → 21; `"abc"`, `"0"` o `"2.5"` → `null`. También sirve para ids en la ruta. */
+export function enteroPositivo(valor: string | null): number | null {
   if (valor === null || !/^\d+$/.test(valor)) return null;
   const numero = Number(valor);
   return Number.isSafeInteger(numero) && numero > 0 ? numero : null;

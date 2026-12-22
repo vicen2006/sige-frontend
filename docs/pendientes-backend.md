@@ -26,6 +26,11 @@ Cosas que el frontend necesita y que el backend aún no ofrece. Se actualiza al 
 - [ ] Evaluaciones: comprobar que `asignacionDocenteId` pertenezca al docente del token y esté VIGENTE, al crear (`POST /api/notas/evaluaciones`) y al listar (`GET /api/notas/evaluaciones`). Hoy solo lo aplica la interfaz.
 - [ ] Evaluaciones: documentar en el contrato que `nombre` de `CrearEvaluacionRequest` tiene máximo 150 caracteres (`VARCHAR(150) NOT NULL`) y validar el largo antes de insertar (hoy no se valida y puede terminar en 500).
 - [ ] Evaluaciones: comprobar que `subperiodoAcademicoId` pertenezca al año (periodo académico) del curso de la asignación.
+- [ ] Calificaciones: comprobar que la evaluación pertenezca a una asignación del docente del token en `GET /api/notas/calificaciones`, `POST /api/notas/calificaciones` y `PATCH /api/notas/calificaciones/{id}`. Hoy solo lo aplica la interfaz.
+- [ ] Calificaciones: comprobar que `estudianteId` tenga matrícula `ACTIVA` en el curso de la asignación de la evaluación al crear (`POST /api/notas/calificaciones`).
+- [ ] Calificaciones: validar que `resultado` tenga un decimal como máximo (hoy MySQL redondea en silencio) y alinear la entidad (`precision = 5`) con la migración (`DECIMAL(2,1)`).
+- [ ] Calificaciones: documentar en el contrato el 409 de `POST /api/notas/calificaciones` cuando el estudiante ya tiene nota en la evaluación.
+- [ ] Calificaciones: un endpoint por lote para crear o modificar las notas de una evaluación en una sola petición (hoy una petición por estudiante).
 - [ ] Límites contra fuerza bruta en el login y CORS de producción.
 - [ ] Roles duplicados: restricción única en la BD para un rol `ACTIVO` por persona (hoy el 409 solo se valida en el servicio y dos asignaciones simultáneas pueden duplicarlo), y desactivar las filas duplicadas creadas antes de esa validación.
 

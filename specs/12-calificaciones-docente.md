@@ -1,6 +1,6 @@
 # SPEC 12 — Calificaciones del docente
 
-> **Estado:** Borrador
+> **Estado:** Implementado
 > **Depende de:** SPEC 01, SPEC 02, SPEC 05, SPEC 06, SPEC 07, SPEC 10, SPEC 11
 > **Fecha:** 2026-12-21
 > **Objetivo:** Que el DOCENTE, desde una evaluación de su lista, vea a los estudiantes del curso con su nota y cargue o modifique las notas con el teclado, guardando solo las filas cambiadas.
@@ -164,28 +164,28 @@ Textos de estados:
 
 ## Criterios de aceptación
 
-- [ ] `ng build` sin errores ni advertencias nuevas y `npm test` pasa todas las pruebas.
-- [ ] Probado contra el backend real: cargar notas nuevas y modificar existentes funciona y se ve al recargar.
-- [ ] Desde `/evaluaciones`, cada evaluación tiene **Calificar** (abierto) o **Ver notas** (cerrado), y **Volver a evaluaciones** regresa a la misma asignación y subperiodo.
-- [ ] DIRECTIVO, INSPECTOR, ADMINISTRATIVO, APODERADO y ESTUDIANTE llegan a `/sin-permiso` en `/evaluaciones/{id}/calificaciones`.
-- [ ] Una evaluación de una asignación que no es del docente, abierta por URL, muestra "No encontramos esta evaluación".
-- [ ] Los bodies son `{ evaluacionId, estudianteId, resultado }` (POST) y `{ resultado }` (PATCH), sin `personaRolId`.
-- [ ] Guardar envía solo las filas cambiadas, con POST para nuevas y PATCH para existentes, y nunca más de 4 peticiones a la vez (pestaña Red).
-- [ ] "5,5" y "5.5" se guardan como 5.5 y se muestran "5,5"; "5,55", "0,9" y "7,1" no se envían y muestran su mensaje.
-- [ ] Con una fila inválida, Guardar no envía nada y el foco va a esa fila.
-- [ ] Vaciar una nota guardada muestra su error y no se envía.
-- [ ] Con fallos parciales, las exitosas quedan "Guardada" y las fallidas siguen editables con su mensaje.
-- [ ] Un 409 deja la fila con la nota del servidor y lo escrito, y el siguiente Guardar la modifica.
-- [ ] Guardar dos veces seguidas no duplica peticiones.
-- [ ] Con el subperiodo CERRADO las notas se ven, no hay campos ni **Guardar**, y el aviso se lee como texto.
-- [ ] Las notas bajo 4,0 usan el rojo de alerta y muestran "Bajo 4,0".
-- [ ] Enter baja a la fila siguiente, Shift+Enter sube, Escape restaura y Enter en la última fila lleva a **Guardar**; 40 notas se cargan solo con teclado.
-- [ ] Un campo está deshabilitado hasta que su nombre carga; un nombre fallido muestra **Reintentar** y solo pide esa fila.
-- [ ] Volver a la misma evaluación no repite peticiones de nombre.
-- [ ] Salir con cambios sin guardar pide confirmación; sin cambios no la pide.
-- [ ] Con el backend apagado se ve "No pudimos cargar las calificaciones" y **Reintentar** vuelve a cargar.
-- [ ] A 375 px hay una fila por estudiante, sin desplazamiento horizontal, con controles de al menos 44 px.
-- [ ] El rojo de marca no aparece como texto; ningún estado depende solo del color.
+- [X] `ng build` sin errores ni advertencias nuevas y `npm test` pasa todas las pruebas.
+- [X] Probado contra el backend real: cargar notas nuevas y modificar existentes funciona y se ve al recargar.
+- [X] Desde `/evaluaciones`, cada evaluación tiene **Calificar** (abierto) o **Ver notas** (cerrado), y **Volver a evaluaciones** regresa a la misma asignación y subperiodo.
+- [X] DIRECTIVO, INSPECTOR, ADMINISTRATIVO, APODERADO y ESTUDIANTE llegan a `/sin-permiso` en `/evaluaciones/{id}/calificaciones`.
+- [X] Una evaluación de una asignación que no es del docente, abierta por URL, muestra "No encontramos esta evaluación".
+- [X] Los bodies son `{ evaluacionId, estudianteId, resultado }` (POST) y `{ resultado }` (PATCH), sin `personaRolId`.
+- [X] Guardar envía solo las filas cambiadas, con POST para nuevas y PATCH para existentes, y nunca más de 4 peticiones a la vez (pestaña Red).
+- [X] "5,5" y "5.5" se guardan como 5.5 y se muestran "5,5"; "5,55", "0,9" y "7,1" no se envían y muestran su mensaje.
+- [X] Con una fila inválida, Guardar no envía nada y el foco va a esa fila.
+- [X] Vaciar una nota guardada muestra su error y no se envía.
+- [X] Con fallos parciales, las exitosas quedan "Guardada" y las fallidas siguen editables con su mensaje.
+- [X] Un 409 deja la fila con la nota del servidor y lo escrito, y el siguiente Guardar la modifica.
+- [X] Guardar dos veces seguidas no duplica peticiones.
+- [X] Con el subperiodo CERRADO las notas se ven, no hay campos ni **Guardar**, y el aviso se lee como texto.
+- [X] Las notas bajo 4,0 usan el rojo de alerta y muestran "Bajo 4,0".
+- [X] Enter baja a la fila siguiente, Shift+Enter sube, Escape restaura y Enter en la última fila lleva a **Guardar**; 40 notas se cargan solo con teclado.
+- [X] Un campo está deshabilitado hasta que su nombre carga; un nombre fallido muestra **Reintentar** y solo pide esa fila.
+- [X] Volver a la misma evaluación no repite peticiones de nombre.
+- [X] Salir con cambios sin guardar pide confirmación; sin cambios no la pide.
+- [X] Con el backend apagado se ve "No pudimos cargar las calificaciones" y **Reintentar** vuelve a cargar.
+- [X] A 375 px hay una fila por estudiante, sin desplazamiento horizontal, con controles de al menos 44 px.
+- [X] El rojo de marca no aparece como texto; ningún estado depende solo del color.
 
 ## Decisiones
 

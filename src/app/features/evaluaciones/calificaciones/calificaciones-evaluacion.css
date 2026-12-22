@@ -1,0 +1,73 @@
+:host {
+  display: block;
+}
+
+input,
+button {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a:focus-visible,
+button:focus-visible,
+.control:focus-visible {
+  outline: 2px solid var(--color-sige-tinta);
+  outline-offset: 2px;
+}
+
+/* Densa: pensada para 40 filas sin espacio vertical extra. */
+th,
+td {
+  padding: var(--spacing) calc(var(--spacing) * 4);
+  vertical-align: middle;
+}
+
+/* Nota y Estado con ancho propio: el error largo no empuja el campo ni el nombre. */
+.col-nota {
+  width: 11rem;
+}
+
+.col-estado {
+  width: 22rem;
+}
+
+/* Al bajar con Enter, el campo no queda tapado por la barra fija del pie (móvil). */
+.nota {
+  scroll-margin-bottom: 6rem;
+}
+
+thead th {
+  background: color-mix(in srgb, var(--color-sige-tinta) 4%, var(--color-sige-blanco));
+}
+
+/* Iconos del kit (public/iconos-ui) teñidos con el color del texto. */
+.icono {
+  display: inline-block;
+  width: 1.25rem;
+  height: 1.25rem;
+  background: currentColor;
+  mask: var(--icono) center / contain no-repeat;
+}
+
+.icono-volver {
+  --icono: url('/iconos-ui/arrow-left.svg');
+}
+
+.icono-alerta {
+  width: 1rem;
+  height: 1rem;
+  --icono: url('/iconos-ui/circle-alert.svg');
+}
+
+.icono-hecho {
+  width: 1rem;
+  height: 1rem;
+  --icono: url('/iconos-ui/circle-check.svg');
+}
+
+.icono-candado {
+  --icono: url('/iconos-ui/lock.svg');
+}
