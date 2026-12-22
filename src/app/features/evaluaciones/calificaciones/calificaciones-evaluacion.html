@@ -81,23 +81,11 @@
                 />
               </td>
               <td class="celda-nota">
-                @if (cerrado()) {
-                  <span class="nota-texto tabular-nums">{{ f.guardada === null ? 'Sin nota' : formatearNota(f.guardada) }}</span>
-                } @else {
-                  <span class="sr-only" [id]="'etiqueta-nota-' + f.estudianteId">Nota de</span>
-                  <input
-                    type="text"
-                    inputmode="decimal"
-                    autocomplete="off"
-                    class="nota control min-h-9 w-20 rounded-sm border border-sige-tapa/60 bg-sige-blanco px-2 text-right tabular-nums text-sige-tapa disabled:cursor-not-allowed disabled:bg-sige-tapa/5"
-                    [id]="'nota-' + f.estudianteId"
-                    [value]="f.texto"
-                    [disabled]="nombre.tipo !== 'listo'"
-                    [attr.aria-labelledby]="'etiqueta-nota-' + f.estudianteId + ' nombre-' + f.estudianteId"
-                  />
-                }
+                <ng-container *ngTemplateOutlet="nota; context: { $implicit: f, habilitado: nombre.tipo === 'listo', movil: false }" />
               </td>
-              <td class="estado"></td>
+              <td class="estado">
+                <ng-container *ngTemplateOutlet="estado; context: { $implicit: f }" />
+              </td>
             </tr>
           }
         </tbody>
@@ -115,27 +103,30 @@
             [idNombre]="'nombre-' + f.estudianteId"
             (reintentar)="nombres.reintentar(f.estudianteId)"
           />
-          @if (cerrado()) {
-            <p class="nota-texto tabular-nums">
-              Nota: {{ f.guardada === null ? 'Sin nota' : formatearNota(f.guardada) }}
-            </p>
-          } @else {
-            <span class="sr-only" [id]="'etiqueta-nota-' + f.estudianteId">Nota de</span>
-            <input
-              type="text"
-              inputmode="decimal"
-              autocomplete="off"
-              class="nota control min-h-11 w-24 rounded-sm border border-sige-tapa/60 bg-sige-blanco px-3 text-right tabular-nums text-sige-tapa disabled:cursor-not-allowed disabled:bg-sige-tapa/5"
-              [id]="'nota-' + f.estudianteId"
-              [value]="f.texto"
-              [disabled]="nombre.tipo !== 'listo'"
-              [attr.aria-labelledby]="'etiqueta-nota-' + f.estudianteId + ' nombre-' + f.estudianteId"
-            />
-          }
-          <p class="estado text-sm"></p>
+          <div class="celda-nota">
+            <ng-container *ngTemplateOutlet="nota; context: { $implicit: f, habilitado: nombre.tipo === 'listo', movil: true }" />
+          </div>
+          <div class="estado text-sm">
+            <ng-container *ngTemplateOutlet="estado; context: { $implicit: f }" />
+          </div>
         </li>
       }
     </ul>
+  }
+
+  @if (!cerrado() && filas().length > 0) {
+    <!-- Al pie; en móvil queda fija mientras se recorre la lista. No se guarda solo. -->
+    <div
+      class="acciones mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-sige-tinta/15 bg-sige-papel py-3 max-lg:sticky max-lg:bottom-0"
+    >
+      <p class="contador font-semibold text-sige-tapa tabular-nums">{{ textoCambios() }}</p>
+      <button
+        type="button"
+        class="guardar inline-flex min-h-11 items-center justify-center rounded-sm bg-sige-tinta px-5 font-medium text-sige-blanco hover:bg-sige-tapa"
+      >
+        Guardar
+      </button>
+    </div>
   }
 
   @if (sinMatricula().length > 0) {
@@ -153,10 +144,75 @@
               [estado]="nombres.estado(n.estudianteId)"
               (reintentar)="nombres.reintentar(n.estudianteId)"
             />
-            <span class="nota-texto shrink-0 tabular-nums">{{ formatearNota(n.resultado) }}</span>
+            <ng-container *ngTemplateOutlet="notaTexto; context: { $implicit: n.resultado }" />
           </li>
         }
       </ul>
     </section>
   }
 }
+
+<!-- Nota de una fila: texto en modo CERRADO; si no, el campo. -->
+<ng-template #nota let-f let-habilitado="habilitado" let-movil="movil">
+  @if (cerrado()) {
+    <ng-container *ngTemplateOutlet="notaTexto; context: { $implicit: f.guardada }" />
+  } @else {
+    @let bajo = bajoAprobacion(f.texto);
+    <div class="flex items-center gap-2">
+      <span class="sr-only" [id]="'etiqueta-nota-' + f.estudianteId">Nota de</span>
+      <input
+        type="text"
+        inputmode="decimal"
+        autocomplete="off"
+        enterkeyhint="next"
+        class="nota control rounded-sm border bg-sige-blanco text-right tabular-nums disabled:cursor-not-allowed disabled:bg-sige-tapa/5"
+        [class]="movil ? 'min-h-11 w-24 px-3' : 'min-h-9 w-20 px-2'"
+        [class.border-sige-tapa/60]="f.error === null"
+        [class.border-sige-rojo-alerta]="f.error !== null"
+        [class.text-sige-tapa]="!bajo"
+        [class.text-sige-rojo-alerta]="bajo"
+        [id]="'nota-' + f.estudianteId"
+        [value]="f.texto"
+        [disabled]="!habilitado"
+        [attr.aria-labelledby]="'etiqueta-nota-' + f.estudianteId + ' nombre-' + f.estudianteId"
+        [attr.aria-invalid]="f.error !== null ? 'true' : null"
+        [attr.aria-describedby]="describir(f, bajo)"
+        (input)="alEscribir(f.estudianteId, $any($event.target).value)"
+        (blur)="alSalir(f.estudianteId)"
+        (keydown)="alTeclear($event, f.estudianteId)"
+      />
+      @if (bajo) {
+        <span class="bajo text-sm font-semibold whitespace-nowrap text-sige-rojo-alerta" [id]="'bajo-' + f.estudianteId">
+          {{ textoNotaAprobacion }}
+        </span>
+      }
+    </div>
+  }
+</ng-template>
+
+<!-- Columna Estado: vacío, "Sin guardar", "Guardando…", "Guardada" o el error (asociado al campo). -->
+<ng-template #estado let-f>
+  @if (f.error !== null) {
+    <p class="error-fila flex items-start gap-1.5 text-sige-rojo-alerta" [id]="'error-nota-' + f.estudianteId">
+      <span class="icono icono-alerta mt-0.5 shrink-0" aria-hidden="true"></span>
+      {{ f.error }}
+    </p>
+  } @else {
+    <span class="texto-estado text-sige-tapa">{{ textoEstado(f) }}</span>
+  }
+</ng-template>
+
+<!-- Nota como texto, con la marca "Bajo 4,0" (nunca solo el color). -->
+<ng-template #notaTexto let-valor>
+  @if (valor === null) {
+    <span class="nota-texto tabular-nums">Sin nota</span>
+  } @else {
+    @let bajo = bajoAprobacion(formatearNota(valor));
+    <span class="nota-texto inline-flex items-center gap-2 tabular-nums" [class.text-sige-rojo-alerta]="bajo">
+      {{ formatearNota(valor) }}
+      @if (bajo) {
+        <span class="bajo text-sm font-semibold">{{ textoNotaAprobacion }}</span>
+      }
+    </span>
+  }
+</ng-template>

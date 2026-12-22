@@ -1,5 +1,5 @@
-import { CrearCalificacionRequest, NOTA_DECIMALES } from '../../../core/notas/notas.models';
-import { leerNota } from '../../../shared/nota';
+import { CrearCalificacionRequest, NOTA_APROBACION, NOTA_DECIMALES } from '../../../core/notas/notas.models';
+import { formatearNota, leerNota } from '../../../shared/nota';
 import { FilaCalificacion } from './filas-calificacion';
 
 export const MENSAJE_NOTA_BORRADA =
@@ -39,6 +39,63 @@ export function filaCambiada(fila: FilaLeible): boolean {
   if (leida.tipo === 'vacia') return fila.guardada !== null;
   if (leida.tipo === 'invalida') return true;
   return fila.guardada === null || !mismaNota(leida.valor, fila.guardada);
+}
+
+/** Nota válida bajo 4,0 en lo escrito (o en la guardada, que llega ya escrita en el campo). */
+export function bajoAprobacion(texto: string): boolean {
+  const leida = leerNota(texto);
+  return leida.tipo === 'valida' && leida.valor < NOTA_APROBACION;
+}
+
+/** Al escribir: el error se mantiene hasta salir del campo; el estado sigue a lo escrito. */
+export function escribirEnFila(fila: FilaCalificacion, texto: string): FilaCalificacion {
+  const conTexto = { ...fila, texto };
+  if (fila.error !== null) return { ...conTexto, estado: 'error' };
+  return { ...conTexto, estado: filaCambiada(conTexto) ? 'cambiada' : 'sin-cambios' };
+}
+
+/** Al salir del campo: valida y, si lo escrito es una nota válida, la deja como "5,0" / "5,5". */
+export function salirDeFila(fila: FilaCalificacion): FilaCalificacion {
+  const error = validarFila(fila);
+  const leida = leerNota(fila.texto);
+  const texto = leida.tipo === 'valida' ? formatearNota(leida.valor) : fila.texto;
+  const normalizada = { ...fila, texto, error };
+  if (error !== null) return { ...normalizada, estado: 'error' };
+  if (filaCambiada(normalizada)) return { ...normalizada, estado: 'cambiada' };
+  // Salir de una fila recién guardada sin tocarla no borra el "Guardada".
+  return { ...normalizada, estado: fila.estado === 'guardada' ? 'guardada' : 'sin-cambios' };
+}
+
+/** Escape: vuelve a la nota guardada (o al campo vacío) y quita el error. */
+export function restaurarFila(fila: FilaCalificacion): FilaCalificacion {
+  return {
+    ...fila,
+    texto: fila.guardada === null ? '' : formatearNota(fila.guardada),
+    estado: 'sin-cambios',
+    error: null,
+  };
+}
+
+/** Pendiente de guardar: cambiada o con un error a la vista. Lo usan el contador y la salida sin guardar. */
+export function filaPendiente(fila: FilaCalificacion): boolean {
+  return fila.error !== null || filaCambiada(fila);
+}
+
+/** Texto de la columna Estado. Sin cambios queda vacío. */
+export function textoEstado(fila: Pick<FilaCalificacion, 'estado' | 'error'>): string {
+  if (fila.error !== null) return fila.error;
+  switch (fila.estado) {
+    case 'cambiada': return 'Sin guardar';
+    case 'guardando': return 'Guardando…';
+    case 'guardada': return 'Guardada';
+    default: return '';
+  }
+}
+
+/** "1 cambio sin guardar", "3 cambios sin guardar". */
+export function textoCambios(cantidad: number): string {
+  if (cantidad === 0) return 'No hay cambios sin guardar';
+  return `${cantidad} ${cantidad === 1 ? 'cambio' : 'cambios'} sin guardar`;
 }
 
 /**

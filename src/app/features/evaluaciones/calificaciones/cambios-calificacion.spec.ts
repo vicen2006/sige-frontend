@@ -1,5 +1,105 @@
 import { MENSAJES_NOTA } from '../../../shared/nota';
-import { armarCambios, filaCambiada, MENSAJE_NOTA_BORRADA, validarFila } from './cambios-calificacion';
+import {
+  armarCambios,
+  bajoAprobacion,
+  escribirEnFila,
+  filaCambiada,
+  filaPendiente,
+  MENSAJE_NOTA_BORRADA,
+  restaurarFila,
+  salirDeFila,
+  textoCambios,
+  textoEstado,
+  validarFila,
+} from './cambios-calificacion';
+import { FilaCalificacion } from './filas-calificacion';
+
+function fila(cambios: Partial<FilaCalificacion> = {}): FilaCalificacion {
+  return {
+    estudianteId: 10,
+    calificacionId: 40,
+    guardada: 5,
+    texto: '5,0',
+    estado: 'sin-cambios',
+    error: null,
+    ...cambios,
+  };
+}
+
+describe('edición de una fila', () => {
+  it('escribir otra nota deja la fila "cambiada"; volver a la guardada, "sin-cambios"', () => {
+    expect(escribirEnFila(fila(), '6')).toMatchObject({ texto: '6', estado: 'cambiada' });
+    expect(escribirEnFila(fila({ estado: 'cambiada', texto: '6' }), '5')).toMatchObject({ estado: 'sin-cambios' });
+  });
+
+  it('escribir no quita el error: se revisa al salir del campo', () => {
+    const conError = fila({ texto: 'abc', estado: 'error', error: MENSAJES_NOTA.formato });
+    expect(escribirEnFila(conError, '6')).toMatchObject({ estado: 'error', error: MENSAJES_NOTA.formato });
+  });
+
+  it('al salir normaliza a "5,0" / "5,5" y quita el error', () => {
+    expect(salirDeFila(fila({ texto: ' 6 ', estado: 'cambiada' }))).toMatchObject({
+      texto: '6,0',
+      estado: 'cambiada',
+      error: null,
+    });
+    expect(salirDeFila(fila({ guardada: null, calificacionId: null, texto: '5.5', error: 'x', estado: 'error' }))).toMatchObject(
+      { texto: '5,5', estado: 'cambiada', error: null },
+    );
+    expect(salirDeFila(fila({ texto: '5' }))).toMatchObject({ texto: '5,0', estado: 'sin-cambios' });
+  });
+
+  it('al salir con una nota inválida deja el texto y muestra el error', () => {
+    expect(salirDeFila(fila({ texto: '7,1' }))).toMatchObject({ texto: '7,1', estado: 'error', error: MENSAJES_NOTA.rango });
+    expect(salirDeFila(fila({ texto: '' }))).toMatchObject({ estado: 'error', error: MENSAJE_NOTA_BORRADA });
+  });
+
+  it('salir de una fila recién guardada sin tocarla mantiene "Guardada"', () => {
+    expect(salirDeFila(fila({ estado: 'guardada' }))).toMatchObject({ estado: 'guardada' });
+  });
+
+  it('restaurar vuelve a la nota guardada, o al campo vacío, y quita el error', () => {
+    expect(restaurarFila(fila({ texto: 'abc', estado: 'error', error: 'x' }))).toMatchObject({
+      texto: '5,0',
+      estado: 'sin-cambios',
+      error: null,
+    });
+    expect(restaurarFila(fila({ guardada: null, calificacionId: null, texto: '6' }))).toMatchObject({ texto: '' });
+  });
+
+  it('una fila está pendiente si cambió o tiene un error', () => {
+    expect(filaPendiente(fila())).toBe(false);
+    expect(filaPendiente(fila({ texto: '6' }))).toBe(true);
+    expect(filaPendiente(fila({ error: 'Error del servidor' }))).toBe(true);
+  });
+});
+
+describe('textos', () => {
+  it('bajoAprobacion: solo notas válidas bajo 4,0', () => {
+    expect(bajoAprobacion('3,9')).toBe(true);
+    expect(bajoAprobacion('1')).toBe(true);
+    expect(bajoAprobacion('4,0')).toBe(false);
+    expect(bajoAprobacion('0,5')).toBe(false);
+    expect(bajoAprobacion('abc')).toBe(false);
+    expect(bajoAprobacion('')).toBe(false);
+  });
+
+  it('textoEstado: vacío, "Sin guardar", "Guardando…", "Guardada" o el error', () => {
+    expect(textoEstado({ estado: 'sin-cambios', error: null })).toBe('');
+    expect(textoEstado({ estado: 'cambiada', error: null })).toBe('Sin guardar');
+    expect(textoEstado({ estado: 'guardando', error: null })).toBe('Guardando…');
+    expect(textoEstado({ estado: 'guardada', error: null })).toBe('Guardada');
+    expect(textoEstado({ estado: 'error', error: 'La nota debe estar entre 1,0 y 7,0' })).toBe(
+      'La nota debe estar entre 1,0 y 7,0',
+    );
+  });
+
+  it('textoCambios', () => {
+    expect(textoCambios(0)).toBe('No hay cambios sin guardar');
+    expect(textoCambios(1)).toBe('1 cambio sin guardar');
+    expect(textoCambios(3)).toBe('3 cambios sin guardar');
+  });
+});
 
 describe('filaCambiada', () => {
   it('"5" y "5,0" frente a 5.0 no son cambio', () => {

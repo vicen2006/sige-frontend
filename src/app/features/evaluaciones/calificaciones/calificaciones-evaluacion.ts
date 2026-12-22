@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -5,6 +6,7 @@ import {
   computed,
   DestroyRef,
   effect,
+  ElementRef,
   inject,
   linkedSignal,
   untracked,
@@ -15,8 +17,8 @@ import { catchError, forkJoin, map, Observable, of, switchMap, throwError } from
 import { AsignacionConNombre, Matricula, SubperiodoAcademico } from '../../../core/academico/academico.models';
 import { AcademicoService } from '../../../core/academico/academico.service';
 import { AuthService } from '../../../core/auth/sesion/auth.service';
-import { ConCambiosSinGuardar } from '../../../core/navegacion/salida-sin-guardar.guard';
-import { Calificacion, Evaluacion } from '../../../core/notas/notas.models';
+import { avisarAlRecargar, ConCambiosSinGuardar } from '../../../core/navegacion/salida-sin-guardar.guard';
+import { Calificacion, Evaluacion, NOTA_APROBACION } from '../../../core/notas/notas.models';
 import { NotasService } from '../../../core/notas/notas.service';
 import { Pantalla } from '../../../core/layout/pantalla';
 import { PersonasService } from '../../../core/personas/personas.service';
@@ -29,6 +31,15 @@ import { formatearNota } from '../../../shared/nota';
 import { cargarOfertaAsignaciones } from '../oferta-asignaciones';
 import { aQueryParams, enteroPositivo, leerSeleccion } from '../seleccion-url';
 import { porcentaje } from '../suma-ponderaciones';
+import {
+  bajoAprobacion,
+  escribirEnFila,
+  filaPendiente,
+  restaurarFila,
+  salirDeFila,
+  textoCambios,
+  textoEstado,
+} from './cambios-calificacion';
 import { armarFilas, FilaCalificacion, NotaSinMatricula } from './filas-calificacion';
 import { NombreEstudiante } from './nombre-estudiante/nombre-estudiante';
 import { NombresEstudiantes } from './nombres-estudiantes';
@@ -104,7 +115,7 @@ function cargar(
  */
 @Component({
   selector: 'app-calificaciones-evaluacion',
-  imports: [EstadoCarga, EstadoError, EstadoVacio, NombreEstudiante, RouterLink],
+  imports: [EstadoCarga, EstadoError, EstadoVacio, NgTemplateOutlet, NombreEstudiante, RouterLink],
   templateUrl: './calificaciones-evaluacion.html',
   styleUrl: './calificaciones-evaluacion.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -115,6 +126,7 @@ export class CalificacionesEvaluacion implements ConCambiosSinGuardar {
   private readonly auth = inject(AuthService);
   private readonly ruta = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly esEscritorio = inject(Pantalla).esEscritorio;
   protected readonly nombres = new NombresEstudiantes(
@@ -190,11 +202,18 @@ export class CalificacionesEvaluacion implements ConCambiosSinGuardar {
     return datos ? `Notas de ${datos.evaluacion.nombre}, ${datos.asignacion.nombre}` : '';
   });
 
+  protected readonly cambiosPendientes = computed(() => this.filas().filter(filaPendiente).length);
+  protected readonly textoCambios = computed(() => textoCambios(this.cambiosPendientes()));
+
   protected readonly filasEsqueleto = FILAS_ESQUELETO;
   protected readonly formatearNota = formatearNota;
+  protected readonly bajoAprobacion = bajoAprobacion;
+  protected readonly textoEstado = textoEstado;
+  protected readonly textoNotaAprobacion = `Bajo ${formatearNota(NOTA_APROBACION)}`;
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.nombres.cancelar());
+    avisarAlRecargar(() => this.tieneCambiosSinGuardar());
 
     // Todos los nombres de cada carga, en orden de matrícula y luego los de las notas sin matrícula.
     // Depende de la carga, no de las filas: editar una nota no vuelve a pedir nombres.
@@ -225,7 +244,53 @@ export class CalificacionesEvaluacion implements ConCambiosSinGuardar {
     });
   }
 
+  /** Filas cambiadas o con error. */
   tieneCambiosSinGuardar(): boolean {
-    return false;
+    return this.cambiosPendientes() > 0;
+  }
+
+  protected alEscribir(estudianteId: number, texto: string): void {
+    this.actualizarFila(estudianteId, (fila) => escribirEnFila(fila, texto));
+  }
+
+  protected alSalir(estudianteId: number): void {
+    this.actualizarFila(estudianteId, salirDeFila);
+  }
+
+  /**
+   * Enter: nota del estudiante siguiente (en la última, "Guardar"). Shift+Enter: la anterior.
+   * Escape: vuelve a la nota guardada. Enter nunca guarda. Los campos deshabilitados se saltan.
+   */
+  protected alTeclear(evento: KeyboardEvent, estudianteId: number): void {
+    if (evento.key === 'Escape') {
+      evento.preventDefault();
+      this.actualizarFila(estudianteId, restaurarFila);
+      return;
+    }
+    if (evento.key !== 'Enter') return;
+    evento.preventDefault();
+
+    const campos = Array.from(this.host.nativeElement.querySelectorAll<HTMLInputElement>('input.nota:not(:disabled)'));
+    const actual = campos.indexOf(evento.target as HTMLInputElement);
+    if (evento.shiftKey) {
+      campos[actual - 1]?.focus();
+      return;
+    }
+    const siguiente: HTMLElement | null =
+      campos[actual + 1] ?? this.host.nativeElement.querySelector<HTMLButtonElement>('button.guardar');
+    siguiente?.focus();
+  }
+
+  /** `aria-describedby` del campo: el error de la fila y la marca "Bajo 4,0", si están a la vista. */
+  protected describir(fila: FilaCalificacion, bajo: boolean): string | null {
+    const ids = [
+      fila.error !== null ? `error-nota-${fila.estudianteId}` : null,
+      bajo ? `bajo-${fila.estudianteId}` : null,
+    ].filter((id) => id !== null);
+    return ids.length > 0 ? ids.join(' ') : null;
+  }
+
+  private actualizarFila(estudianteId: number, cambio: (fila: FilaCalificacion) => FilaCalificacion): void {
+    this.filas.update((filas) => filas.map((f) => (f.estudianteId === estudianteId ? cambio(f) : f)));
   }
 }

@@ -5,6 +5,7 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { Subject } from 'rxjs';
 import { vi } from 'vitest';
 import {
   AsignacionDocente,
@@ -98,8 +99,12 @@ function texto(el: Element | null): string | null {
 
 describe('CalificacionesEvaluacion', () => {
   let http: HttpTestingController;
+  let respuestaSalida: Subject<boolean>;
+  let preguntar: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
+    respuestaSalida = new Subject<boolean>();
+    preguntar = vi.fn(() => respuestaSalida);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
@@ -115,7 +120,7 @@ describe('CalificacionesEvaluacion', () => {
         provideHttpClientTesting(),
         // `sesion` lo lee la caché de nombres para vaciarse al cerrar la sesión.
         { provide: AuthService, useValue: { personaRolActivo: signal<number | null>(7), sesion: signal({}) } },
-        { provide: ConfirmacionSalida, useValue: { preguntar: vi.fn() } },
+        { provide: ConfirmacionSalida, useValue: { preguntar } },
         { provide: Pantalla, useValue: { esEscritorio: esEscritorio.asReadonly() } },
       ],
     });
@@ -127,6 +132,7 @@ describe('CalificacionesEvaluacion', () => {
     // Las pruebas que no miran los nombres dejan sus cadenas sin responder.
     http.match(esDeNombre);
     http.verify();
+    document.body.querySelectorAll('[data-prueba]').forEach((n) => n.remove());
   });
 
   async function asentar(harness: RouterTestingHarness): Promise<void> {
@@ -345,33 +351,32 @@ describe('CalificacionesEvaluacion', () => {
     });
   });
 
+  /** Ids de persona-rol y persona derivados del estudiante, para seguir la cadena en las pruebas. */
+  function responderNombre(estudianteId: number, nombres = `Nombre${estudianteId}`, apellidos = 'Pérez'): void {
+    http.expectOne(`${URL_ESTUDIANTES}/${estudianteId}`).flush({ id: estudianteId, personaRolId: estudianteId + 1000 });
+    http.expectOne(`${URL_PERSONA_ROLES}/${estudianteId + 1000}`).flush({
+      id: estudianteId + 1000,
+      personaId: estudianteId + 2000,
+      nombreRol: 'ESTUDIANTE',
+      estado: 'ACTIVO',
+      fechaInicio: '2026-03-01',
+      fechaTermino: '2026-12-20',
+    });
+    http.expectOne(`${URL_PERSONAS}/${estudianteId + 2000}`).flush({
+      id: estudianteId + 2000,
+      nombres,
+      apellidos,
+      usuario: `e${estudianteId}`,
+    });
+  }
+
+  /** Cadenas en curso: cada una tiene exactamente una petición pendiente. */
+  const cadenasEnCurso = () => http.match(esDeNombre);
+
+  const filas = (el: HTMLElement) => Array.from(el.querySelectorAll<HTMLElement>('tbody tr.fila'));
+  const campo = (el: HTMLElement, estudianteId: number) => el.querySelector<HTMLInputElement>(`#nota-${estudianteId}`);
+
   describe('lista de estudiantes', () => {
-    /** Ids de persona-rol y persona derivados del estudiante, para seguir la cadena en las pruebas. */
-    function responderNombre(estudianteId: number, nombres = `Nombre${estudianteId}`, apellidos = 'Pérez'): void {
-      http.expectOne(`${URL_ESTUDIANTES}/${estudianteId}`).flush({ id: estudianteId, personaRolId: estudianteId + 1000 });
-      http.expectOne(`${URL_PERSONA_ROLES}/${estudianteId + 1000}`).flush({
-        id: estudianteId + 1000,
-        personaId: estudianteId + 2000,
-        nombreRol: 'ESTUDIANTE',
-        estado: 'ACTIVO',
-        fechaInicio: '2026-03-01',
-        fechaTermino: '2026-12-20',
-      });
-      http.expectOne(`${URL_PERSONAS}/${estudianteId + 2000}`).flush({
-        id: estudianteId + 2000,
-        nombres,
-        apellidos,
-        usuario: `e${estudianteId}`,
-      });
-    }
-
-    /** Cadenas en curso: cada una tiene exactamente una petición pendiente. */
-    const cadenasEnCurso = () => http.match(esDeNombre);
-
-    const filas = (el: HTMLElement) => Array.from(el.querySelectorAll<HTMLElement>('tbody tr.fila'));
-    const campo = (el: HTMLElement, estudianteId: number) =>
-      el.querySelector<HTMLInputElement>(`#nota-${estudianteId}`);
-
     it('muestra a los estudiantes en el orden de las matrículas, con avatar, nombre y su nota', async () => {
       const { harness, el } = await abrirListo(undefined, {
         matriculas: [matricula(1, 301), matricula(2, 300)],
@@ -565,6 +570,264 @@ describe('CalificacionesEvaluacion', () => {
       expect(texto(items[0].querySelector('.nombre'))).toBe('Ana Pérez');
       expect(items[0].querySelector('input.nota')!.className).toContain('min-h-11');
       expect(items[0].querySelector('.estado')).not.toBeNull();
+    });
+  });
+
+  describe('edición', () => {
+    const IDS = [300, 301, 302];
+
+    /** Con tres estudiantes (300 tiene 5,5; 301 y 302 sin nota), todos con nombre. En el documento, para el foco. */
+    async function abrirEditable(opciones: OpcionesDetalle = {}) {
+      const abierto = await abrirListo(undefined, {
+        matriculas: IDS.map((id, i) => matricula(i + 1, id)),
+        ...opciones,
+      });
+      for (const id of IDS) responderNombre(id);
+      await asentar(abierto.harness);
+      abierto.el.setAttribute('data-prueba', '');
+      document.body.appendChild(abierto.el);
+      return abierto;
+    }
+
+    function escribir(harness: RouterTestingHarness, input: HTMLInputElement, valor: string): void {
+      input.focus();
+      input.value = valor;
+      input.dispatchEvent(new Event('input'));
+      harness.detectChanges();
+    }
+
+    function salir(harness: RouterTestingHarness, input: HTMLInputElement): void {
+      input.dispatchEvent(new Event('blur'));
+      harness.detectChanges();
+    }
+
+    function tecla(harness: RouterTestingHarness, input: HTMLInputElement, key: string, shiftKey = false): KeyboardEvent {
+      const evento = new KeyboardEvent('keydown', { key, shiftKey, bubbles: true, cancelable: true });
+      input.dispatchEvent(evento);
+      harness.detectChanges();
+      return evento;
+    }
+
+    const estado = (el: HTMLElement, id: number) => texto(el.querySelector(`tr[data-estudiante="${id}"] td.estado`));
+    const contador = (el: HTMLElement) => texto(el.querySelector('.acciones .contador'));
+
+    it.each([
+      ['5,5', '5,5'],
+      ['5.5', '5,5'],
+      [' 6 ', '6,0'],
+    ])('"%s" se acepta y al salir queda "%s", "Sin guardar"', async (escrito, normalizado) => {
+      const { harness, el } = await abrirEditable();
+      const nota = campo(el, 301)!;
+      escribir(harness, nota, escrito);
+      salir(harness, nota);
+
+      expect(nota.value).toBe(normalizado);
+      expect(estado(el, 301)).toBe('Sin guardar');
+      expect(nota.getAttribute('aria-invalid')).toBeNull();
+      expect(contador(el)).toBe('1 cambio sin guardar');
+    });
+
+    it('"5" sobre un 5,0 guardado no cuenta como cambio', async () => {
+      const { harness, el } = await abrirEditable({
+        calificaciones: [{ id: 50, evaluacionId: 21, estudianteId: 300, resultado: 5 }],
+      });
+      const nota = campo(el, 300)!;
+      expect(nota.value).toBe('5,0');
+      escribir(harness, nota, '5');
+      salir(harness, nota);
+
+      expect(nota.value).toBe('5,0');
+      expect(estado(el, 300)).toBe('');
+      expect(contador(el)).toBe('No hay cambios sin guardar');
+    });
+
+    it.each([
+      ['abc', 'Escribe un número, por ejemplo 5,5'],
+      ['5,55', 'Usa un decimal como máximo, por ejemplo 5,5'],
+      ['0,9', 'La nota debe estar entre 1,0 y 7,0'],
+      ['7,1', 'La nota debe estar entre 1,0 y 7,0'],
+    ])('"%s" muestra "%s" al salir, asociado al campo', async (escrito, mensaje) => {
+      const { harness, el } = await abrirEditable();
+      const nota = campo(el, 301)!;
+      escribir(harness, nota, escrito);
+      expect(estado(el, 301)).toBe('Sin guardar');
+
+      salir(harness, nota);
+      expect(nota.value).toBe(escrito);
+      expect(estado(el, 301)).toBe(mensaje);
+      expect(nota.getAttribute('aria-invalid')).toBe('true');
+      expect(nota.getAttribute('aria-describedby')).toBe('error-nota-301');
+      expect(texto(el.querySelector('#error-nota-301'))).toBe(mensaje);
+      expect(el.querySelector('#error-nota-301')!.className).toContain('text-sige-rojo-alerta');
+      expect(contador(el)).toBe('1 cambio sin guardar');
+    });
+
+    it('vaciar una nota guardada es un error de la fila', async () => {
+      const { harness, el } = await abrirEditable();
+      const nota = campo(el, 300)!;
+      escribir(harness, nota, '');
+      salir(harness, nota);
+      expect(estado(el, 300)).toBe(
+        'Una nota guardada no se puede borrar. Escribe otra nota o deshaz el cambio.',
+      );
+    });
+
+    it('dejar vacía una fila sin nota no es error ni cambio', async () => {
+      const { harness, el } = await abrirEditable();
+      const nota = campo(el, 301)!;
+      escribir(harness, nota, '6');
+      escribir(harness, nota, '');
+      salir(harness, nota);
+      expect(estado(el, 301)).toBe('');
+      expect(contador(el)).toBe('No hay cambios sin guardar');
+    });
+
+    it('Escape restaura la nota guardada y quita el error', async () => {
+      const { harness, el } = await abrirEditable();
+      const nota = campo(el, 300)!;
+      escribir(harness, nota, 'abc');
+      salir(harness, nota);
+      expect(estado(el, 300)).toBe('Escribe un número, por ejemplo 5,5');
+
+      escribir(harness, nota, 'abcd');
+      tecla(harness, nota, 'Escape');
+      expect(nota.value).toBe('5,5');
+      expect(estado(el, 300)).toBe('');
+      expect(nota.getAttribute('aria-invalid')).toBeNull();
+      expect(contador(el)).toBe('No hay cambios sin guardar');
+    });
+
+    it('Enter baja a la nota siguiente, Shift+Enter sube y en la última Enter va a Guardar, sin guardar', async () => {
+      const { harness, el } = await abrirEditable();
+      const [a, b, c] = IDS.map((id) => campo(el, id)!);
+
+      a.focus();
+      const enter = tecla(harness, a, 'Enter');
+      expect(enter.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(b);
+
+      tecla(harness, b, 'Enter', true);
+      expect(document.activeElement).toBe(a);
+
+      tecla(harness, a, 'Enter', true);
+      expect(document.activeElement).toBe(a);
+
+      c.focus();
+      tecla(harness, c, 'Enter');
+      expect(document.activeElement).toBe(el.querySelector('button.guardar'));
+      http.expectNone((r) => r.url === URL_CALIFICACIONES);
+    });
+
+    it('Enter salta los campos deshabilitados (nombre sin cargar)', async () => {
+      const { harness, el } = await abrirListo(undefined, { matriculas: IDS.map((id, i) => matricula(i + 1, id)) });
+      responderNombre(300);
+      http.expectOne(`${URL_ESTUDIANTES}/301`).flush(null, { status: 500, statusText: 'Error' });
+      responderNombre(302);
+      await asentar(harness);
+      el.setAttribute('data-prueba', '');
+      document.body.appendChild(el);
+
+      const a = campo(el, 300)!;
+      a.focus();
+      tecla(harness, a, 'Enter');
+      expect(document.activeElement).toBe(campo(el, 302));
+    });
+
+    it('Enter al salir valida y normaliza la fila que se deja', async () => {
+      const { harness, el } = await abrirEditable();
+      const a = campo(el, 301)!;
+      escribir(harness, a, '4.5');
+      tecla(harness, a, 'Enter');
+      // El navegador dispara `blur` al mover el foco; en jsdom `focus()` también lo hace.
+      harness.detectChanges();
+      expect(a.value).toBe('4,5');
+      expect(document.activeElement).toBe(campo(el, 302));
+    });
+
+    it('una nota bajo 4,0 usa el rojo de alerta y muestra "Bajo 4,0", guardada o escrita', async () => {
+      const { harness, el } = await abrirEditable({
+        calificaciones: [{ id: 50, evaluacionId: 21, estudianteId: 300, resultado: 3.5 }],
+      });
+      const guardada = campo(el, 300)!;
+      expect(guardada.className).toContain('text-sige-rojo-alerta');
+      expect(texto(el.querySelector('#bajo-300'))).toBe('Bajo 4,0');
+      expect(guardada.getAttribute('aria-describedby')).toBe('bajo-300');
+
+      const escrita = campo(el, 301)!;
+      expect(el.querySelector('#bajo-301')).toBeNull();
+      escribir(harness, escrita, '3,9');
+      expect(texto(el.querySelector('#bajo-301'))).toBe('Bajo 4,0');
+      escribir(harness, escrita, '4');
+      expect(el.querySelector('#bajo-301')).toBeNull();
+      expect(escrita.className).not.toContain('text-sige-rojo-alerta');
+    });
+
+    it('con el subperiodo CERRADO, las notas bajo 4,0 también se marcan', async () => {
+      const { el } = await abrirListo(undefined, {
+        subperiodos: [{ ...SUBPERIODOS[0], estado: 'CERRADO' }],
+        calificaciones: [{ id: 50, evaluacionId: 21, estudianteId: 300, resultado: 3.5 }],
+      });
+      const nota = filas(el)[0].querySelector('.nota-texto')!;
+      expect(texto(nota)).toBe('3,5 Bajo 4,0');
+      expect(nota.className).toContain('text-sige-rojo-alerta');
+      expect(el.querySelector('.acciones')).toBeNull();
+    });
+
+    it('el contador cuenta las filas cambiadas o con error', async () => {
+      const { harness, el } = await abrirEditable();
+      expect(contador(el)).toBe('No hay cambios sin guardar');
+      escribir(harness, campo(el, 300)!, '6');
+      escribir(harness, campo(el, 301)!, 'abc');
+      salir(harness, campo(el, 301)!);
+      escribir(harness, campo(el, 302)!, '7');
+      expect(contador(el)).toBe('3 cambios sin guardar');
+    });
+
+    describe('salir sin guardar', () => {
+      it('sin cambios no pide confirmación', async () => {
+        const { harness, router } = await abrirEditable();
+        await harness.navigateByUrl('/evaluaciones');
+        expect(preguntar).not.toHaveBeenCalled();
+        expect(router.url).toBe('/evaluaciones');
+      });
+
+      it('con cambios pide confirmación y "Seguir editando" se queda', async () => {
+        const { harness, el, router } = await abrirEditable();
+        escribir(harness, campo(el, 301)!, '6');
+        el.querySelector<HTMLAnchorElement>('a.volver')!.click();
+        await asentar(harness);
+        expect(preguntar).toHaveBeenCalledTimes(1);
+
+        respuestaSalida.next(false);
+        respuestaSalida.complete();
+        await asentar(harness);
+        expect(router.url).toBe('/evaluaciones/21/calificaciones?asignacion=40&subperiodo=9');
+        expect(campo(el, 301)!.value).toBe('6');
+      });
+
+      it('una fila con error también pide confirmación', async () => {
+        const { harness, el } = await abrirEditable();
+        escribir(harness, campo(el, 300)!, '');
+        salir(harness, campo(el, 300)!);
+        el.querySelector<HTMLAnchorElement>('a.volver')!.click();
+        await asentar(harness);
+        expect(preguntar).toHaveBeenCalledTimes(1);
+        respuestaSalida.next(false);
+        respuestaSalida.complete();
+        await asentar(harness);
+      });
+
+      it('con cambios, recargar o cerrar la pestaña activa el aviso nativo; sin cambios no', async () => {
+        const { harness, el } = await abrirEditable();
+        const sinCambios = new Event('beforeunload', { cancelable: true });
+        window.dispatchEvent(sinCambios);
+        expect(sinCambios.defaultPrevented).toBe(false);
+
+        escribir(harness, campo(el, 301)!, '6');
+        const conCambios = new Event('beforeunload', { cancelable: true });
+        window.dispatchEvent(conCambios);
+        expect(conCambios.defaultPrevented).toBe(true);
+      });
     });
   });
 });
