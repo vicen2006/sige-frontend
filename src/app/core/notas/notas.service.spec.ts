@@ -1,10 +1,13 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { Evaluacion } from './notas.models';
+import { Calificacion, Evaluacion } from './notas.models';
 import { NotasService } from './notas.service';
 
 const URL_EVALUACIONES = '/api/notas/evaluaciones';
+const URL_CALIFICACIONES = '/api/notas/calificaciones';
+
+const CALIFICACION: Calificacion = { id: 40, evaluacionId: 21, estudianteId: 300, resultado: 5.5 };
 
 const EVALUACION: Evaluacion = {
   id: 21,
@@ -68,5 +71,52 @@ describe('NotasService', () => {
     expect(Object.keys(req.request.body).some((clave) => clave.endsWith('PersonaRolId'))).toBe(false);
     req.flush(EVALUACION);
     expect(creada).toEqual(EVALUACION);
+  });
+
+  it('evaluacion hace GET a /evaluaciones/{id}', () => {
+    let recibida: Evaluacion | undefined;
+    servicio.evaluacion(21).subscribe((e) => (recibida = e));
+
+    const req = http.expectOne(`${URL_EVALUACIONES}/21`);
+    expect(req.request.method).toBe('GET');
+    req.flush(EVALUACION);
+    expect(recibida).toEqual(EVALUACION);
+  });
+
+  it('calificaciones envía solo evaluacionId y devuelve la lista', () => {
+    let recibidas: Calificacion[] | undefined;
+    servicio.calificaciones(21).subscribe((lista) => (recibidas = lista));
+
+    const req = http.expectOne((r) => r.url === URL_CALIFICACIONES);
+    expect(req.request.method).toBe('GET');
+    expect(req.request.params.keys()).toEqual(['evaluacionId']);
+    expect(req.request.params.get('evaluacionId')).toBe('21');
+    req.flush([CALIFICACION]);
+    expect(recibidas).toEqual([CALIFICACION]);
+  });
+
+  it('crearCalificacion hace POST con { evaluacionId, estudianteId, resultado } y sin actor', () => {
+    let creada: Calificacion | undefined;
+    servicio
+      .crearCalificacion({ evaluacionId: 21, estudianteId: 300, resultado: 5.5 })
+      .subscribe((c) => (creada = c));
+
+    const req = http.expectOne(URL_CALIFICACIONES);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ evaluacionId: 21, estudianteId: 300, resultado: 5.5 });
+    expect(Object.keys(req.request.body).some((clave) => clave.endsWith('PersonaRolId'))).toBe(false);
+    req.flush(CALIFICACION);
+    expect(creada).toEqual(CALIFICACION);
+  });
+
+  it('modificarCalificacion hace PATCH a /calificaciones/{id} con { resultado } y sin actor', () => {
+    let terminado = false;
+    servicio.modificarCalificacion(40, 6).subscribe(() => (terminado = true));
+
+    const req = http.expectOne(`${URL_CALIFICACIONES}/40`);
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ resultado: 6 });
+    req.flush(null, { status: 204, statusText: 'No Content' });
+    expect(terminado).toBe(true);
   });
 });
