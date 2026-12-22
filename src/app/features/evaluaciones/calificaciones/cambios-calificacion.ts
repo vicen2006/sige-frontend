@@ -1,4 +1,9 @@
-import { CrearCalificacionRequest, NOTA_APROBACION, NOTA_DECIMALES } from '../../../core/notas/notas.models';
+import {
+  Calificacion,
+  CrearCalificacionRequest,
+  NOTA_APROBACION,
+  NOTA_DECIMALES,
+} from '../../../core/notas/notas.models';
 import { formatearNota, leerNota } from '../../../shared/nota';
 import { FilaCalificacion } from './filas-calificacion';
 
@@ -96,6 +101,52 @@ export function textoEstado(fila: Pick<FilaCalificacion, 'estado' | 'error'>): s
 export function textoCambios(cantidad: number): string {
   if (cantidad === 0) return 'No hay cambios sin guardar';
   return `${cantidad} ${cantidad === 1 ? 'cambio' : 'cambios'} sin guardar`;
+}
+
+/** "Revisa 1 nota antes de guardar", "Revisa 2 notas antes de guardar". */
+export function textoRevisar(cantidad: number): string {
+  return `Revisa ${cantidad} ${cantidad === 1 ? 'nota' : 'notas'} antes de guardar`;
+}
+
+/** "Se guardaron 38 notas" o "Se guardaron 38 notas. 2 no se pudieron guardar." */
+export function textoResultado(guardadas: number, fallidas: number): string {
+  const fallo = fallidas === 1 ? '1 no se pudo guardar.' : `${fallidas} no se pudieron guardar.`;
+  if (guardadas === 0) return fallidas === 1 ? 'No se pudo guardar la nota.' : `No se pudieron guardar las ${fallidas} notas.`;
+  const exito = guardadas === 1 ? 'Se guardó 1 nota' : `Se guardaron ${guardadas} notas`;
+  return fallidas === 0 ? exito : `${exito}. ${fallo}`;
+}
+
+export function mensajeConflicto(resultado: number): string {
+  return `Este estudiante ya tenía nota (${formatearNota(resultado)}). Guarda de nuevo para reemplazarla.`;
+}
+
+/** El servidor confirmó la nota: lo escrito pasa a ser lo guardado. */
+export function marcarGuardada(fila: FilaCalificacion, calificacionId: number, resultado: number): FilaCalificacion {
+  return { ...fila, calificacionId, guardada: resultado, estado: 'guardada', error: null };
+}
+
+/** Error del servidor: la fila sigue editable con lo escrito y el mensaje. */
+export function marcarFallida(fila: FilaCalificacion, mensaje: string): FilaCalificacion {
+  return { ...fila, estado: 'error', error: mensaje };
+}
+
+/**
+ * 409 al crear: otra sesión ya puso nota. La del servidor pasa a ser la guardada y lo escrito queda como cambio,
+ * así el siguiente "Guardar" la modifica (PATCH).
+ */
+export function resolverConflicto(fila: FilaCalificacion, servidor: Calificacion): FilaCalificacion {
+  return {
+    ...fila,
+    calificacionId: servidor.id,
+    guardada: servidor.resultado,
+    estado: 'error',
+    error: mensajeConflicto(servidor.resultado),
+  };
+}
+
+/** Tras recargar las notas: toma el id y la nota del servidor sin tocar lo escrito, el estado ni el error. */
+export function tomarDelServidor(fila: FilaCalificacion, servidor: Calificacion | undefined): FilaCalificacion {
+  return servidor ? { ...fila, calificacionId: servidor.id, guardada: servidor.resultado } : fila;
 }
 
 /**

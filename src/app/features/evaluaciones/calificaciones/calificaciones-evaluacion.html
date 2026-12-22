@@ -119,15 +119,34 @@
     <div
       class="acciones mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-sige-tinta/15 bg-sige-papel py-3 max-lg:sticky max-lg:bottom-0"
     >
-      <p class="contador font-semibold text-sige-tapa tabular-nums">{{ textoCambios() }}</p>
+      <div class="min-w-0">
+        <p class="contador font-semibold text-sige-tapa tabular-nums">{{ textoCambios() }}</p>
+        <div role="alert">
+          @if (resumenErrores(); as resumen) {
+            <p class="resumen-errores mt-1 flex items-start gap-1.5 font-semibold text-sige-rojo-alerta">
+              <span class="icono icono-alerta mt-0.5 shrink-0" aria-hidden="true"></span>
+              {{ resumen }}
+            </p>
+          }
+        </div>
+      </div>
       <button
         type="button"
-        class="guardar inline-flex min-h-11 items-center justify-center rounded-sm bg-sige-tinta px-5 font-medium text-sige-blanco hover:bg-sige-tapa"
+        class="guardar inline-flex min-h-11 items-center justify-center rounded-sm bg-sige-tinta px-5 font-medium text-sige-blanco hover:bg-sige-tapa disabled:cursor-progress disabled:opacity-85"
+        [disabled]="guardando()"
+        (click)="guardar()"
       >
-        Guardar
+        {{ guardando() ? 'Guardando…' : 'Guardar' }}
       </button>
     </div>
   }
+
+  <!-- Siempre en la página: así el lector anuncia el aviso, también si el subperiodo se cerró al guardar. -->
+  <div role="status" class="aviso-guardado">
+    @if (aviso(); as texto) {
+      <p class="aviso mt-3 text-sige-tapa">{{ texto }}</p>
+    }
+  </div>
 
   @if (sinMatricula().length > 0) {
     <section class="sin-matricula mt-8" aria-labelledby="sin-matricula-titulo">
@@ -174,6 +193,7 @@
         [id]="'nota-' + f.estudianteId"
         [value]="f.texto"
         [disabled]="!habilitado"
+        [readOnly]="guardando()"
         [attr.aria-labelledby]="'etiqueta-nota-' + f.estudianteId + ' nombre-' + f.estudianteId"
         [attr.aria-invalid]="f.error !== null ? 'true' : null"
         [attr.aria-describedby]="describir(f, bajo)"

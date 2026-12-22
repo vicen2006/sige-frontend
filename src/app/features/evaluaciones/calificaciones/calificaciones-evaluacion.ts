@@ -9,14 +9,16 @@ import {
   ElementRef,
   inject,
   linkedSignal,
+  signal,
   untracked,
 } from '@angular/core';
-import { rxResource, toSignal } from '@angular/core/rxjs-interop';
+import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { catchError, forkJoin, map, Observable, of, switchMap, throwError } from 'rxjs';
+import { catchError, forkJoin, map, Observable, of, switchMap, tap, throwError } from 'rxjs';
 import { AsignacionConNombre, Matricula, SubperiodoAcademico } from '../../../core/academico/academico.models';
 import { AcademicoService } from '../../../core/academico/academico.service';
 import { AuthService } from '../../../core/auth/sesion/auth.service';
+import { describirError } from '../../../core/http/mensaje-error';
 import { avisarAlRecargar, ConCambiosSinGuardar } from '../../../core/navegacion/salida-sin-guardar.guard';
 import { Calificacion, Evaluacion, NOTA_APROBACION } from '../../../core/notas/notas.models';
 import { NotasService } from '../../../core/notas/notas.service';
@@ -32,13 +34,22 @@ import { cargarOfertaAsignaciones } from '../oferta-asignaciones';
 import { aQueryParams, enteroPositivo, leerSeleccion } from '../seleccion-url';
 import { porcentaje } from '../suma-ponderaciones';
 import {
+  armarCambios,
   bajoAprobacion,
   escribirEnFila,
+  filaCambiada,
   filaPendiente,
+  marcarFallida,
+  marcarGuardada,
+  OperacionCalificacion,
+  resolverConflicto,
   restaurarFila,
   salirDeFila,
   textoCambios,
   textoEstado,
+  textoResultado,
+  textoRevisar,
+  tomarDelServidor,
 } from './cambios-calificacion';
 import { armarFilas, FilaCalificacion, NotaSinMatricula } from './filas-calificacion';
 import { NombreEstudiante } from './nombre-estudiante/nombre-estudiante';
@@ -47,6 +58,10 @@ import { NombresEstudiantes } from './nombres-estudiantes';
 const FILAS_ESQUELETO = 8;
 /** Máximo de cadenas de nombre a la vez (cada una son 3 llamadas). */
 const MAXIMO_NOMBRES_A_LA_VEZ = 4;
+/** No hay endpoint por lote: una petición por estudiante, máximo 4 a la vez. */
+const MAXIMO_GUARDADOS_A_LA_VEZ = 4;
+
+const MENSAJE_SIN_CAMBIOS = 'No hay notas nuevas ni modificadas';
 
 /** Todo lo que la pantalla necesita, ya validado: la evaluación es de una asignación ofrecida al docente. */
 export interface DatosCalificaciones {
@@ -127,6 +142,7 @@ export class CalificacionesEvaluacion implements ConCambiosSinGuardar {
   private readonly ruta = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly esEscritorio = inject(Pantalla).esEscritorio;
   protected readonly nombres = new NombresEstudiantes(
@@ -203,6 +219,12 @@ export class CalificacionesEvaluacion implements ConCambiosSinGuardar {
   });
 
   protected readonly cambiosPendientes = computed(() => this.filas().filter(filaPendiente).length);
+
+  protected readonly guardando = signal(false);
+  /** Lo que pasó al guardar ("Se guardaron 38 notas"), en la región `aria-live`. */
+  protected readonly aviso = signal<string | null>(null);
+  /** "Revisa 2 notas antes de guardar": se anuncia como alerta. */
+  protected readonly resumenErrores = signal<string | null>(null);
   protected readonly textoCambios = computed(() => textoCambios(this.cambiosPendientes()));
 
   protected readonly filasEsqueleto = FILAS_ESQUELETO;
@@ -212,7 +234,7 @@ export class CalificacionesEvaluacion implements ConCambiosSinGuardar {
   protected readonly textoNotaAprobacion = `Bajo ${formatearNota(NOTA_APROBACION)}`;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.nombres.cancelar());
+    this.destroyRef.onDestroy(() => this.nombres.cancelar());
     avisarAlRecargar(() => this.tieneCambiosSinGuardar());
 
     // Todos los nombres de cada carga, en orden de matrícula y luego los de las notas sin matrícula.
@@ -244,16 +266,128 @@ export class CalificacionesEvaluacion implements ConCambiosSinGuardar {
     });
   }
 
-  /** Filas cambiadas o con error. */
+  /** Filas cambiadas o con error. En modo CERRADO ya no hay nada que se pueda guardar. */
   tieneCambiosSinGuardar(): boolean {
-    return this.cambiosPendientes() > 0;
+    return !this.cerrado() && this.cambiosPendientes() > 0;
   }
 
+  /**
+   * Valida todas las filas cambiadas; con alguna inválida no envía ninguna. Si no, POST para las nuevas y PATCH
+   * para las que ya tienen nota, máximo 4 a la vez. Cada fila muestra su resultado y al terminar se vuelven a
+   * pedir las notas (ids nuevos, 409) y, si hubo un 422, los subperiodos (pudo cerrarse mientras tanto).
+   */
+  protected guardar(): void {
+    const datos = this.datos();
+    if (this.guardando() || datos === null || this.cerrado()) return;
+    this.aviso.set(null);
+    this.resumenErrores.set(null);
+
+    this.filas.update((filas) => filas.map((f) => (filaCambiada(f) ? salirDeFila(f) : f)));
+    const cambios = armarCambios(datos.evaluacion.id, this.filas());
+    if (cambios.tipo === 'invalidas') {
+      this.resumenErrores.set(textoRevisar(cambios.errores.length));
+      this.host.nativeElement.querySelector<HTMLInputElement>(`#nota-${cambios.errores[0].estudianteId}`)?.focus();
+      return;
+    }
+    if (cambios.operaciones.length === 0) {
+      this.aviso.set(MENSAJE_SIN_CAMBIOS);
+      return;
+    }
+
+    const enviadas = new Set(cambios.operaciones.map((op) => op.estudianteId));
+    this.guardando.set(true);
+    this.filas.update((filas) =>
+      filas.map((f): FilaCalificacion => (enviadas.has(f.estudianteId) ? { ...f, estado: 'guardando' } : f)),
+    );
+
+    const limitador = crearLimitador(MAXIMO_GUARDADOS_A_LA_VEZ);
+    /** 409 por estudiante: se resuelven al recargar las notas. */
+    const conflictos = new Map<number, unknown>();
+    let fallidas = 0;
+    let hubo422 = false;
+
+    const envios = cambios.operaciones.map((op) =>
+      limitador.limitar(this.enviar(op)).pipe(
+        tap((calificacionId) => {
+          const resultado = op.tipo === 'crear' ? op.datos.resultado : op.resultado;
+          this.actualizarFila(op.estudianteId, (f) => marcarGuardada(f, calificacionId, resultado));
+        }),
+        catchError((error: unknown) => {
+          const status = error instanceof HttpErrorResponse ? error.status : null;
+          if (op.tipo === 'crear' && status === 409) conflictos.set(op.estudianteId, error);
+          else {
+            fallidas++;
+            if (status === 422) hubo422 = true;
+            this.actualizarFila(op.estudianteId, (f) => marcarFallida(f, describirError(error).mensaje));
+          }
+          return of(null);
+        }),
+      ),
+    );
+
+    forkJoin(envios)
+      .pipe(
+        switchMap(() =>
+          forkJoin({
+            calificaciones: this.notas.calificaciones(datos.evaluacion.id).pipe(catchError(() => of(null))),
+            subperiodos: hubo422
+              ? this.academico.subperiodos(datos.asignacion.periodoAcademicoId).pipe(catchError(() => of(null)))
+              : of(null),
+          }),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(({ calificaciones, subperiodos }) => {
+        this.alTerminarGuardado(enviadas, conflictos, calificaciones, subperiodos);
+        this.guardando.set(false);
+        this.aviso.set(textoResultado(enviadas.size - fallidas - conflictos.size, fallidas + conflictos.size));
+      });
+  }
+
+  /** Los 409 toman la nota del servidor; el resto solo su id. Un subperiodo que se cerró pasa a modo CERRADO. */
+  private alTerminarGuardado(
+    enviadas: ReadonlySet<number>,
+    conflictos: ReadonlyMap<number, unknown>,
+    calificaciones: Calificacion[] | null,
+    subperiodos: SubperiodoAcademico[] | null,
+  ): void {
+    const servidor = new Map((calificaciones ?? []).map((c) => [c.estudianteId, c]));
+    this.filas.update((filas) =>
+      filas.map((f) => {
+        if (!enviadas.has(f.estudianteId)) return f;
+        const deServidor = servidor.get(f.estudianteId);
+        if (!conflictos.has(f.estudianteId)) return tomarDelServidor(f, deServidor);
+        // Sin la nota del servidor (falló la recarga) se muestra el mensaje del 409 tal cual.
+        return deServidor
+          ? resolverConflicto(f, deServidor)
+          : marcarFallida(f, describirError(conflictos.get(f.estudianteId)).mensaje);
+      }),
+    );
+
+    const actual = this.subperiodo();
+    const nuevo = subperiodos?.find((s) => s.id === actual?.id);
+    if (nuevo?.estado !== 'CERRADO') return;
+    this.subperiodo.set(nuevo);
+    // Sin campos ya no se pueden corregir: las filas fallidas vuelven a su nota guardada y conservan el mensaje.
+    this.filas.update((filas) =>
+      filas.map((f): FilaCalificacion => (f.error === null ? f : { ...restaurarFila(f), estado: 'error', error: f.error })),
+    );
+  }
+
+  private enviar(op: OperacionCalificacion): Observable<number> {
+    return op.tipo === 'crear'
+      ? this.notas.crearCalificacion(op.datos).pipe(map((c) => c.id))
+      : this.notas.modificarCalificacion(op.calificacionId, op.resultado).pipe(map(() => op.calificacionId));
+  }
+
+  /** Mientras guarda los campos son de solo lectura: nada cambia las filas hasta tener los resultados. */
   protected alEscribir(estudianteId: number, texto: string): void {
+    if (this.guardando()) return;
     this.actualizarFila(estudianteId, (fila) => escribirEnFila(fila, texto));
   }
 
   protected alSalir(estudianteId: number): void {
+    if (this.guardando()) return;
     this.actualizarFila(estudianteId, salirDeFila);
   }
 
@@ -264,6 +398,7 @@ export class CalificacionesEvaluacion implements ConCambiosSinGuardar {
   protected alTeclear(evento: KeyboardEvent, estudianteId: number): void {
     if (evento.key === 'Escape') {
       evento.preventDefault();
+      if (this.guardando()) return;
       this.actualizarFila(estudianteId, restaurarFila);
       return;
     }

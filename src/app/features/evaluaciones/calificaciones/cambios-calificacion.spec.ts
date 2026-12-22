@@ -5,11 +5,17 @@ import {
   escribirEnFila,
   filaCambiada,
   filaPendiente,
+  marcarFallida,
+  marcarGuardada,
   MENSAJE_NOTA_BORRADA,
+  resolverConflicto,
   restaurarFila,
   salirDeFila,
   textoCambios,
   textoEstado,
+  textoResultado,
+  textoRevisar,
+  tomarDelServidor,
   validarFila,
 } from './cambios-calificacion';
 import { FilaCalificacion } from './filas-calificacion';
@@ -180,5 +186,65 @@ describe('armarCambios', () => {
         { estudianteId: 12, mensaje: MENSAJES_NOTA.rango },
       ],
     });
+  });
+});
+
+describe('resultado del guardado', () => {
+  it('textoRevisar', () => {
+    expect(textoRevisar(1)).toBe('Revisa 1 nota antes de guardar');
+    expect(textoRevisar(2)).toBe('Revisa 2 notas antes de guardar');
+  });
+
+  it('textoResultado', () => {
+    expect(textoResultado(38, 0)).toBe('Se guardaron 38 notas');
+    expect(textoResultado(38, 2)).toBe('Se guardaron 38 notas. 2 no se pudieron guardar.');
+    expect(textoResultado(1, 1)).toBe('Se guardó 1 nota. 1 no se pudo guardar.');
+    expect(textoResultado(0, 1)).toBe('No se pudo guardar la nota.');
+    expect(textoResultado(0, 3)).toBe('No se pudieron guardar las 3 notas.');
+  });
+
+  it('marcarGuardada deja lo escrito como guardado', () => {
+    expect(marcarGuardada(fila({ calificacionId: null, guardada: null, texto: '6,0', estado: 'guardando' }), 77, 6)).toEqual(
+      fila({ calificacionId: 77, guardada: 6, texto: '6,0', estado: 'guardada', error: null }),
+    );
+  });
+
+  it('marcarFallida conserva lo escrito y muestra el mensaje', () => {
+    expect(marcarFallida(fila({ texto: '6,0', estado: 'guardando' }), 'Algo salió mal')).toMatchObject({
+      texto: '6,0',
+      estado: 'error',
+      error: 'Algo salió mal',
+    });
+  });
+
+  it('resolverConflicto toma la nota del servidor y conserva lo escrito como cambio', () => {
+    const resuelta = resolverConflicto(fila({ calificacionId: null, guardada: null, texto: '6,0' }), {
+      id: 90,
+      evaluacionId: 21,
+      estudianteId: 10,
+      resultado: 5,
+    });
+    expect(resuelta).toMatchObject({
+      calificacionId: 90,
+      guardada: 5,
+      texto: '6,0',
+      error: 'Este estudiante ya tenía nota (5,0). Guarda de nuevo para reemplazarla.',
+    });
+    // El siguiente "Guardar" la modifica.
+    const cambios = armarCambios(21, [salirDeFila(resuelta)]);
+    expect(cambios).toEqual({
+      tipo: 'operaciones',
+      operaciones: [{ tipo: 'modificar', estudianteId: 10, calificacionId: 90, resultado: 6 }],
+    });
+  });
+
+  it('tomarDelServidor actualiza id y nota sin tocar lo escrito', () => {
+    const conError = fila({ calificacionId: null, guardada: null, texto: '6,0', estado: 'error', error: 'x' });
+    expect(tomarDelServidor(conError, { id: 5, evaluacionId: 21, estudianteId: 10, resultado: 4 })).toEqual({
+      ...conError,
+      calificacionId: 5,
+      guardada: 4,
+    });
+    expect(tomarDelServidor(conError, undefined)).toBe(conError);
   });
 });

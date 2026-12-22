@@ -829,5 +829,228 @@ describe('CalificacionesEvaluacion', () => {
         expect(conCambios.defaultPrevented).toBe(true);
       });
     });
+
+    describe('guardar', () => {
+      const boton = (el: HTMLElement) => el.querySelector<HTMLButtonElement>('button.guardar')!;
+      const aviso = (el: HTMLElement) => texto(el.querySelector('[role="status"].aviso-guardado'));
+
+      function guardar(harness: RouterTestingHarness, el: HTMLElement): void {
+        boton(el).click();
+        harness.detectChanges();
+      }
+
+      const posts = () => http.match((r) => r.url === URL_CALIFICACIONES && r.method === 'POST');
+      const patches = () => http.match((r) => r.url.startsWith(`${URL_CALIFICACIONES}/`) && r.method === 'PATCH');
+
+      /** La recarga de notas que llega al terminar de guardar. */
+      function recargar(calificaciones: Calificacion[]): void {
+        const req = http.expectOne((r) => r.url === URL_CALIFICACIONES && r.method === 'GET');
+        expect(req.request.params.get('evaluacionId')).toBe('21');
+        req.flush(calificaciones);
+      }
+
+      it('sin cambios avisa "No hay notas nuevas ni modificadas" y no envía nada', async () => {
+        const { harness, el } = await abrirEditable();
+        guardar(harness, el);
+        expect(aviso(el)).toBe('No hay notas nuevas ni modificadas');
+        http.expectNone((r) => r.url.startsWith(URL_CALIFICACIONES));
+      });
+
+      it('con alguna fila inválida no envía ninguna, resume los errores y lleva el foco a la primera', async () => {
+        const { harness, el } = await abrirEditable();
+        escribir(harness, campo(el, 300)!, '6');
+        escribir(harness, campo(el, 301)!, '0,9');
+        escribir(harness, campo(el, 302)!, 'abc');
+        campo(el, 302)!.blur();
+        guardar(harness, el);
+
+        const resumen = el.querySelector('[role="alert"] .resumen-errores');
+        expect(texto(resumen)).toBe('Revisa 2 notas antes de guardar');
+        expect(document.activeElement).toBe(campo(el, 301));
+        expect(estado(el, 301)).toBe('La nota debe estar entre 1,0 y 7,0');
+        expect(estado(el, 302)).toBe('Escribe un número, por ejemplo 5,5');
+        expect(estado(el, 300)).toBe('Sin guardar');
+        http.expectNone((r) => r.url.startsWith(URL_CALIFICACIONES));
+      });
+
+      it('envía solo las cambiadas: POST para las nuevas y PATCH para las que tienen nota, sin actor', async () => {
+        const { harness, el } = await abrirEditable();
+        escribir(harness, campo(el, 300)!, '6');
+        escribir(harness, campo(el, 301)!, '5.5');
+        guardar(harness, el);
+
+        const [post] = posts();
+        expect(post.request.body).toEqual({ evaluacionId: 21, estudianteId: 301, resultado: 5.5 });
+        const [patch] = patches();
+        expect(patch.request.url).toBe(`${URL_CALIFICACIONES}/50`);
+        expect(patch.request.body).toEqual({ resultado: 6 });
+        http.expectNone((r) => r.method === 'POST' || r.method === 'PATCH');
+
+        post.flush({ id: 60, evaluacionId: 21, estudianteId: 301, resultado: 5.5 });
+        patch.flush(null, { status: 204, statusText: 'No Content' });
+        await asentar(harness);
+        recargar([
+          { id: 50, evaluacionId: 21, estudianteId: 300, resultado: 6 },
+          { id: 60, evaluacionId: 21, estudianteId: 301, resultado: 5.5 },
+        ]);
+        await asentar(harness);
+
+        expect(estado(el, 300)).toBe('Guardada');
+        expect(estado(el, 301)).toBe('Guardada');
+        expect(aviso(el)).toBe('Se guardaron 2 notas');
+        expect(contador(el)).toBe('No hay cambios sin guardar');
+        expect(texto(el.querySelector('.progreso'))).toBe('2 de 3 estudiantes con nota');
+      });
+
+      it('nunca envía más de 4 a la vez', async () => {
+        const ids = [300, 301, 302, 303, 304, 305];
+        const { harness, el } = await abrirListo(undefined, {
+          matriculas: ids.map((id, i) => matricula(i + 1, id)),
+          calificaciones: [],
+        });
+        for (const id of ids) responderNombre(id);
+        await asentar(harness);
+        for (const id of ids) escribir(harness, campo(el, id)!, '6');
+        guardar(harness, el);
+
+        const primeras = posts();
+        expect(primeras.map((r) => r.request.body.estudianteId)).toEqual([300, 301, 302, 303]);
+        primeras[0].flush({ id: 1, evaluacionId: 21, estudianteId: 300, resultado: 6 });
+        const quinta = posts();
+        expect(quinta.map((r) => r.request.body.estudianteId)).toEqual([304]);
+
+        for (const req of [...primeras.slice(1), ...quinta]) {
+          req.flush({ id: req.request.body.estudianteId, evaluacionId: 21, estudianteId: req.request.body.estudianteId, resultado: 6 });
+        }
+        const sexta = posts();
+        expect(sexta.map((r) => r.request.body.estudianteId)).toEqual([305]);
+        sexta[0].flush({ id: 305, evaluacionId: 21, estudianteId: 305, resultado: 6 });
+        await asentar(harness);
+        recargar([]);
+        await asentar(harness);
+        expect(aviso(el)).toBe('Se guardaron 6 notas');
+      });
+
+      it('mientras guarda, Guardar queda deshabilitado con "Guardando…", los campos en solo lectura y no duplica', async () => {
+        const { harness, el } = await abrirEditable();
+        escribir(harness, campo(el, 301)!, '6');
+        guardar(harness, el);
+
+        expect(boton(el).disabled).toBe(true);
+        expect(texto(boton(el))).toBe('Guardando…');
+        expect(campo(el, 301)!.readOnly).toBe(true);
+        expect(estado(el, 301)).toBe('Guardando…');
+        guardar(harness, el);
+        tecla(harness, campo(el, 301)!, 'Escape');
+
+        const [post] = posts();
+        http.expectNone((r) => r.method === 'POST');
+        post.flush({ id: 60, evaluacionId: 21, estudianteId: 301, resultado: 6 });
+        await asentar(harness);
+        recargar([]);
+        await asentar(harness);
+        expect(boton(el).disabled).toBe(false);
+        expect(texto(boton(el))).toBe('Guardar');
+        expect(campo(el, 301)!.readOnly).toBe(false);
+      });
+
+      it('con fallos parciales, las exitosas quedan "Guardada" y las fallidas editables con su mensaje', async () => {
+        const { harness, el } = await abrirEditable();
+        escribir(harness, campo(el, 301)!, '6');
+        escribir(harness, campo(el, 302)!, '4,5');
+        guardar(harness, el);
+
+        const [ok, falla] = posts();
+        ok.flush({ id: 61, evaluacionId: 21, estudianteId: 301, resultado: 6 });
+        falla.flush({ mensaje: 'El estudiante no existe' }, { status: 422, statusText: 'Unprocessable' });
+        await asentar(harness);
+        recargar([CALIFICACIONES[0], { id: 61, evaluacionId: 21, estudianteId: 301, resultado: 6 }]);
+        // El 422 hace revisar si el subperiodo se cerró: sigue abierto.
+        http.expectOne(`${URL}/periodos-academicos/2/subperiodos`).flush(SUBPERIODOS);
+        await asentar(harness);
+
+        expect(estado(el, 301)).toBe('Guardada');
+        expect(estado(el, 302)).toBe('El estudiante no existe');
+        expect(campo(el, 302)!.value).toBe('4,5');
+        expect(campo(el, 302)!.readOnly).toBe(false);
+        expect(aviso(el)).toBe('Se guardó 1 nota. 1 no se pudo guardar.');
+        expect(contador(el)).toBe('1 cambio sin guardar');
+
+        // Reintentar: solo la fallida.
+        guardar(harness, el);
+        const [otra] = posts();
+        expect(otra.request.body).toEqual({ evaluacionId: 21, estudianteId: 302, resultado: 4.5 });
+        otra.flush({ id: 62, evaluacionId: 21, estudianteId: 302, resultado: 4.5 });
+        await asentar(harness);
+        recargar([]);
+        await asentar(harness);
+      });
+
+      it('un 409 toma la nota del servidor, conserva lo escrito y el siguiente Guardar hace PATCH', async () => {
+        const { harness, el } = await abrirEditable();
+        escribir(harness, campo(el, 301)!, '6');
+        guardar(harness, el);
+
+        posts()[0].flush({ mensaje: 'Ya existe' }, { status: 409, statusText: 'Conflict' });
+        await asentar(harness);
+        recargar([CALIFICACIONES[0], { id: 70, evaluacionId: 21, estudianteId: 301, resultado: 5 }]);
+        await asentar(harness);
+
+        expect(estado(el, 301)).toBe('Este estudiante ya tenía nota (5,0). Guarda de nuevo para reemplazarla.');
+        // Lo escrito se conserva (normalizado al guardar).
+        expect(campo(el, 301)!.value).toBe('6,0');
+        expect(aviso(el)).toBe('No se pudo guardar la nota.');
+
+        guardar(harness, el);
+        http.expectNone((r) => r.method === 'POST');
+        const [patch] = patches();
+        expect(patch.request.url).toBe(`${URL_CALIFICACIONES}/70`);
+        expect(patch.request.body).toEqual({ resultado: 6 });
+        patch.flush(null, { status: 204, statusText: 'No Content' });
+        await asentar(harness);
+        recargar([CALIFICACIONES[0], { id: 70, evaluacionId: 21, estudianteId: 301, resultado: 6 }]);
+        await asentar(harness);
+        expect(estado(el, 301)).toBe('Guardada');
+      });
+
+      it('un 422 con el subperiodo ya cerrado pasa a modo CERRADO, con el mensaje y sin los cambios', async () => {
+        const { harness, el } = await abrirEditable();
+        escribir(harness, campo(el, 300)!, '6');
+        guardar(harness, el);
+
+        patches()[0].flush({ mensaje: 'El subperiodo está cerrado' }, { status: 422, statusText: 'Unprocessable' });
+        await asentar(harness);
+        recargar(CALIFICACIONES);
+        http.expectOne(`${URL}/periodos-academicos/2/subperiodos`).flush([{ ...SUBPERIODOS[0], estado: 'CERRADO' }]);
+        await asentar(harness);
+
+        expect(texto(el.querySelector('.cerrado'))).toBe(
+          'Este subperiodo está cerrado. Puedes revisar las notas, pero no modificarlas.',
+        );
+        expect(el.querySelectorAll('input')).toHaveLength(0);
+        expect(el.querySelector('.acciones')).toBeNull();
+        expect(texto(filas(el)[0].querySelector('.nota-texto'))).toBe('5,5');
+        expect(estado(el, 300)).toBe('El subperiodo está cerrado');
+        expect(aviso(el)).toBe('No se pudo guardar la nota.');
+
+        // Ya no hay nada que guardar: salir no pide confirmación.
+        await harness.navigateByUrl('/evaluaciones');
+        expect(preguntar).not.toHaveBeenCalled();
+      });
+
+      it('después de guardar bien, salir no pide confirmación', async () => {
+        const { harness, el, router } = await abrirEditable();
+        escribir(harness, campo(el, 301)!, '6');
+        guardar(harness, el);
+        posts()[0].flush({ id: 60, evaluacionId: 21, estudianteId: 301, resultado: 6 });
+        await asentar(harness);
+        recargar([]);
+        await asentar(harness);
+
+        await harness.navigateByUrl('/evaluaciones');
+        expect(preguntar).not.toHaveBeenCalled();
+        expect(router.url).toBe('/evaluaciones');
+      });
+    });
   });
 });
