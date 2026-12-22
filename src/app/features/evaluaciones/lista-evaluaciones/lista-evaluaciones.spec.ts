@@ -487,6 +487,7 @@ describe('ListaEvaluaciones', () => {
         'Nombre',
         'Fecha',
         'Ponderación',
+        'Notas',
       ]);
       const filas = Array.from(tabla.querySelectorAll('tbody tr'));
       expect(filas.map((f) => f.getAttribute('data-evaluacion'))).toEqual(['1', '2', '3']);
@@ -496,11 +497,63 @@ describe('ListaEvaluaciones', () => {
       expect(texto(filas[0].querySelector('.ponderacion'))).toBe('30 %');
     });
 
-    it('las filas no son interactivas', async () => {
+    it('las filas no son interactivas: lo único que se activa es el enlace de notas', async () => {
       const { harness, el } = await abrirCon();
       await responderEvaluaciones(harness, LISTA);
       const tbody = el.querySelector('tbody')!;
-      expect(tbody.querySelectorAll('a, button, [tabindex]')).toHaveLength(0);
+      const interactivos = Array.from(tbody.querySelectorAll('a, button, [tabindex]'));
+      expect(interactivos).toHaveLength(3);
+      expect(interactivos.every((n) => n.matches('td.notas > a.calificar'))).toBe(true);
+    });
+
+    describe('enlace a las notas', () => {
+      const enlaces = (el: HTMLElement) => Array.from(el.querySelectorAll<HTMLAnchorElement>('a.calificar'));
+
+      it('escritorio, subperiodo ABIERTO: "Calificar" lleva a las notas de cada evaluación con la selección', async () => {
+        const { harness, el } = await abrirCon(9);
+        await responderEvaluaciones(harness, LISTA);
+
+        const lista = enlaces(el);
+        expect(lista).toHaveLength(3);
+        expect(lista.every((a) => a.closest('td.notas') !== null)).toBe(true);
+        expect(texto(lista[0])).toBe('Calificar: Prueba 1');
+        expect(lista[0].querySelector('.sr-only')!.textContent).toBe(': Prueba 1');
+        expect(lista.map((a) => a.getAttribute('href'))).toEqual([
+          '/evaluaciones/1/calificaciones?asignacion=41&subperiodo=9',
+          '/evaluaciones/2/calificaciones?asignacion=41&subperiodo=9',
+          '/evaluaciones/3/calificaciones?asignacion=41&subperiodo=9',
+        ]);
+      });
+
+      it('subperiodo CERRADO: el enlace dice "Ver notas"', async () => {
+        const { harness, el } = await abrirCon(8);
+        await responderEvaluaciones(harness, LISTA);
+
+        const lista = enlaces(el);
+        expect(lista.map((a) => texto(a))).toEqual([
+          'Ver notas: Prueba 1',
+          'Ver notas: Disertación',
+          'Ver notas: Prueba 2',
+        ]);
+        expect(lista[1].getAttribute('href')).toBe('/evaluaciones/2/calificaciones?asignacion=41&subperiodo=8');
+      });
+
+      it.each([
+        [9, 'Calificar'],
+        [8, 'Ver notas'],
+      ])('móvil, subperiodo %i: cada fila tiene "%s"', async (subperiodoId, visible) => {
+        esEscritorio.set(false);
+        const { harness, el } = await abrirCon(subperiodoId);
+        await responderEvaluaciones(harness, LISTA);
+
+        const lista = enlaces(el);
+        expect(lista).toHaveLength(3);
+        expect(lista.every((a) => a.closest('li.tarjeta') !== null)).toBe(true);
+        expect(lista[2].firstChild!.textContent!.trim()).toBe(visible);
+        expect(lista[2].getAttribute('href')).toBe(
+          `/evaluaciones/3/calificaciones?asignacion=41&subperiodo=${subperiodoId}`,
+        );
+      });
     });
 
     it('móvil: una fila por evaluación con nombre, fecha y ponderación, sin tabla', async () => {

@@ -157,9 +157,11 @@
                     <th scope="col" class="text-sm font-semibold">Nombre</th>
                     <th scope="col" class="text-sm font-semibold">Fecha</th>
                     <th scope="col" class="text-right text-sm font-semibold">Ponderación</th>
+                    <th scope="col" class="text-sm font-semibold">Notas</th>
                   </tr>
                 </thead>
                 <tbody>
+                  <!-- La fila no es clicable: solo el enlace de la última columna. -->
                   @for (e of evaluaciones.value(); track e.id) {
                     <tr class="fila border-b border-sige-tinta/15 last:border-b-0" [attr.data-evaluacion]="e.id">
                       <td class="nombre">{{ e.nombre }}</td>
@@ -167,6 +169,15 @@
                         <time [attr.datetime]="e.fecha">{{ formatearFecha(e.fecha) }}</time>
                       </td>
                       <td class="ponderacion whitespace-nowrap text-right tabular-nums">{{ porcentaje(e.ponderacion) }}</td>
+                      <td class="notas whitespace-nowrap">
+                        <a
+                          [routerLink]="['/evaluaciones', e.id, 'calificaciones']"
+                          [queryParams]="paramsNueva()"
+                          class="calificar -mx-2 inline-flex min-h-11 items-center rounded-sm px-2 font-medium text-sige-tinta underline underline-offset-4 hover:bg-sige-tinta/5"
+                        >
+                          {{ abierto() ? 'Calificar' : 'Ver notas' }}<span class="sr-only">: {{ e.nombre }}</span>
+                        </a>
+                      </td>
                     </tr>
                   }
                 </tbody>
@@ -180,13 +191,25 @@
               [attr.aria-label]="'Evaluaciones de ' + a.nombre + ', ' + s.nombre"
             >
               @for (e of evaluaciones.value(); track e.id) {
-                <li class="tarjeta border-b border-sige-tinta/15 px-4 py-3 last:border-b-0" [attr.data-evaluacion]="e.id">
-                  <p class="nombre font-semibold text-pretty">{{ e.nombre }}</p>
-                  <p class="mt-1 flex flex-wrap gap-x-2 text-sm tabular-nums">
-                    <time class="fecha" [attr.datetime]="e.fecha">{{ formatearFecha(e.fecha) }}</time>
-                    <span aria-hidden="true">·</span>
-                    <span class="ponderacion">Ponderación {{ porcentaje(e.ponderacion) }}</span>
-                  </p>
+                <li
+                  class="tarjeta flex items-center justify-between gap-3 border-b border-sige-tinta/15 px-4 py-3 last:border-b-0"
+                  [attr.data-evaluacion]="e.id"
+                >
+                  <div class="min-w-0">
+                    <p class="nombre font-semibold text-pretty">{{ e.nombre }}</p>
+                    <p class="mt-1 flex flex-wrap gap-x-2 text-sm tabular-nums">
+                      <time class="fecha" [attr.datetime]="e.fecha">{{ formatearFecha(e.fecha) }}</time>
+                      <span aria-hidden="true">·</span>
+                      <span class="ponderacion">Ponderación {{ porcentaje(e.ponderacion) }}</span>
+                    </p>
+                  </div>
+                  <a
+                    [routerLink]="['/evaluaciones', e.id, 'calificaciones']"
+                    [queryParams]="paramsNueva()"
+                    class="calificar -mr-2 inline-flex min-h-11 shrink-0 items-center rounded-sm px-2 font-medium text-sige-tinta underline underline-offset-4 hover:bg-sige-tinta/5"
+                  >
+                    {{ abierto() ? 'Calificar' : 'Ver notas' }}<span class="sr-only">: {{ e.nombre }}</span>
+                  </a>
                 </li>
               }
             </ul>
