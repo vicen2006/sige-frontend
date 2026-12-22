@@ -38,5 +38,125 @@
     </a>
     <h1 class="titulo font-titulo text-3xl font-semibold text-pretty text-sige-tapa">{{ d.evaluacion.nombre }}</h1>
     <p class="detalle mt-1 text-sige-tapa tabular-nums">{{ detalle() }}</p>
+    @if (filas().length > 0) {
+      <!-- Informa, no es un error: color de texto normal. -->
+      <p class="progreso mt-2 font-semibold text-sige-tapa tabular-nums">{{ progreso() }}</p>
+    }
   </div>
+
+  @if (cerrado()) {
+    <!-- El candado y el texto dicen lo mismo que el color: no depende solo de él. -->
+    <p class="cerrado mb-4 flex items-start gap-2 rounded-sm border border-sige-tapa/30 bg-sige-tapa/5 p-3 text-sige-tapa">
+      <span class="icono icono-candado mt-0.5 shrink-0" aria-hidden="true"></span>
+      Este subperiodo está cerrado. Puedes revisar las notas, pero no modificarlas.
+    </p>
+  }
+
+  @if (filas().length === 0) {
+    <app-estado-vacio
+      class="vacio"
+      titulo="Este curso no tiene estudiantes con matrícula activa"
+      mensaje="Cuando haya estudiantes matriculados, podrás registrar sus notas."
+    />
+  } @else if (esEscritorio()) {
+    <div class="tabla-contenedor rounded-lg border border-sige-tinta/15 bg-sige-blanco">
+      <table class="tabla w-full border-collapse text-left">
+        <caption class="sr-only">{{ descripcionLista() }}</caption>
+        <thead>
+          <tr class="border-b border-sige-tinta/15">
+            <th scope="col" class="text-sm font-semibold">Estudiante</th>
+            <th scope="col" class="text-sm font-semibold">Nota</th>
+            <th scope="col" class="text-sm font-semibold">Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (f of filas(); track f.estudianteId) {
+            @let nombre = nombres.estado(f.estudianteId);
+            <tr class="fila border-b border-sige-tinta/15 last:border-b-0" [attr.data-estudiante]="f.estudianteId">
+              <td class="estudiante">
+                <app-nombre-estudiante
+                  [estado]="nombre"
+                  [idNombre]="'nombre-' + f.estudianteId"
+                  (reintentar)="nombres.reintentar(f.estudianteId)"
+                />
+              </td>
+              <td class="celda-nota">
+                @if (cerrado()) {
+                  <span class="nota-texto tabular-nums">{{ f.guardada === null ? 'Sin nota' : formatearNota(f.guardada) }}</span>
+                } @else {
+                  <span class="sr-only" [id]="'etiqueta-nota-' + f.estudianteId">Nota de</span>
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    class="nota control min-h-9 w-20 rounded-sm border border-sige-tapa/60 bg-sige-blanco px-2 text-right tabular-nums text-sige-tapa disabled:cursor-not-allowed disabled:bg-sige-tapa/5"
+                    [id]="'nota-' + f.estudianteId"
+                    [value]="f.texto"
+                    [disabled]="nombre.tipo !== 'listo'"
+                    [attr.aria-labelledby]="'etiqueta-nota-' + f.estudianteId + ' nombre-' + f.estudianteId"
+                  />
+                }
+              </td>
+              <td class="estado"></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <!-- Móvil: una sola superficie con una fila por estudiante (sin tarjetas dentro de tarjetas). -->
+    <ul role="list" class="filas-movil rounded-lg border border-sige-tinta/15 bg-sige-blanco" [attr.aria-label]="descripcionLista()">
+      @for (f of filas(); track f.estudianteId) {
+        @let nombre = nombres.estado(f.estudianteId);
+        <li class="fila grid gap-2 border-b border-sige-tinta/15 px-4 py-3 last:border-b-0" [attr.data-estudiante]="f.estudianteId">
+          <app-nombre-estudiante
+            class="estudiante"
+            [estado]="nombre"
+            [idNombre]="'nombre-' + f.estudianteId"
+            (reintentar)="nombres.reintentar(f.estudianteId)"
+          />
+          @if (cerrado()) {
+            <p class="nota-texto tabular-nums">
+              Nota: {{ f.guardada === null ? 'Sin nota' : formatearNota(f.guardada) }}
+            </p>
+          } @else {
+            <span class="sr-only" [id]="'etiqueta-nota-' + f.estudianteId">Nota de</span>
+            <input
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              class="nota control min-h-11 w-24 rounded-sm border border-sige-tapa/60 bg-sige-blanco px-3 text-right tabular-nums text-sige-tapa disabled:cursor-not-allowed disabled:bg-sige-tapa/5"
+              [id]="'nota-' + f.estudianteId"
+              [value]="f.texto"
+              [disabled]="nombre.tipo !== 'listo'"
+              [attr.aria-labelledby]="'etiqueta-nota-' + f.estudianteId + ' nombre-' + f.estudianteId"
+            />
+          }
+          <p class="estado text-sm"></p>
+        </li>
+      }
+    </ul>
+  }
+
+  @if (sinMatricula().length > 0) {
+    <section class="sin-matricula mt-8" aria-labelledby="sin-matricula-titulo">
+      <h2 id="sin-matricula-titulo" class="mb-2 font-titulo text-xl font-semibold text-sige-tapa">
+        Estudiantes sin matrícula activa con nota
+      </h2>
+      <ul role="list" class="rounded-lg border border-sige-tinta/15 bg-sige-blanco">
+        @for (n of sinMatricula(); track n.estudianteId) {
+          <li
+            class="nota-sin-matricula flex items-center justify-between gap-3 border-b border-sige-tinta/15 px-4 py-2 last:border-b-0"
+            [attr.data-estudiante]="n.estudianteId"
+          >
+            <app-nombre-estudiante
+              [estado]="nombres.estado(n.estudianteId)"
+              (reintentar)="nombres.reintentar(n.estudianteId)"
+            />
+            <span class="nota-texto shrink-0 tabular-nums">{{ formatearNota(n.resultado) }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+  }
 }

@@ -2,9 +2,25 @@
   display: block;
 }
 
-a:focus-visible {
+input {
+  font: inherit;
+}
+
+a:focus-visible,
+.control:focus-visible {
   outline: 2px solid var(--color-sige-tinta);
   outline-offset: 2px;
+}
+
+/* Densa: pensada para 40 filas sin espacio vertical extra. */
+th,
+td {
+  padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 4);
+  vertical-align: middle;
+}
+
+thead th {
+  background: color-mix(in srgb, var(--color-sige-tinta) 4%, var(--color-sige-blanco));
 }
 
 /* Iconos del kit (public/iconos-ui) teñidos con el color del texto. */
@@ -18,4 +34,8 @@ a:focus-visible {
 
 .icono-volver {
   --icono: url('/iconos-ui/arrow-left.svg');
+}
+
+.icono-candado {
+  --icono: url('/iconos-ui/lock.svg');
 }

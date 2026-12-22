@@ -1,5 +1,14 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  linkedSignal,
+  untracked,
+} from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, forkJoin, map, Observable, of, switchMap, throwError } from 'rxjs';
@@ -9,15 +18,24 @@ import { AuthService } from '../../../core/auth/sesion/auth.service';
 import { ConCambiosSinGuardar } from '../../../core/navegacion/salida-sin-guardar.guard';
 import { Calificacion, Evaluacion } from '../../../core/notas/notas.models';
 import { NotasService } from '../../../core/notas/notas.service';
+import { Pantalla } from '../../../core/layout/pantalla';
+import { PersonasService } from '../../../core/personas/personas.service';
 import { EstadoCarga } from '../../../shared/estado-carga/estado-carga';
 import { EstadoError } from '../../../shared/estado-error/estado-error';
 import { EstadoVacio } from '../../../shared/estado-vacio/estado-vacio';
 import { formatearFecha } from '../../../shared/fecha-corta';
+import { crearLimitador } from '../../../shared/limitar-concurrencia';
+import { formatearNota } from '../../../shared/nota';
 import { cargarOfertaAsignaciones } from '../oferta-asignaciones';
 import { aQueryParams, enteroPositivo, leerSeleccion } from '../seleccion-url';
 import { porcentaje } from '../suma-ponderaciones';
+import { armarFilas, FilaCalificacion, NotaSinMatricula } from './filas-calificacion';
+import { NombreEstudiante } from './nombre-estudiante/nombre-estudiante';
+import { NombresEstudiantes } from './nombres-estudiantes';
 
 const FILAS_ESQUELETO = 8;
+/** Máximo de cadenas de nombre a la vez (cada una son 3 llamadas). */
+const MAXIMO_NOMBRES_A_LA_VEZ = 4;
 
 /** Todo lo que la pantalla necesita, ya validado: la evaluación es de una asignación ofrecida al docente. */
 export interface DatosCalificaciones {
@@ -80,10 +98,13 @@ function cargar(
 /**
  * Notas de una evaluación (DOCENTE). La evaluación es el recurso (`/evaluaciones/:evaluacionId/calificaciones`);
  * `asignacion` y `subperiodo` en la URL solo sirven para volver a la lista y mandan los de la evaluación.
+ * Escritorio: tabla densa. Móvil: una fila por estudiante. Los estudiantes van en el orden de las matrículas.
+ * Los nombres se piden todos al cargar (máximo 4 cadenas a la vez, caché de SPEC 07): con campos
+ * deshabilitados hasta tener el nombre, pedir solo los visibles haría que Tab y Enter se salten filas.
  */
 @Component({
   selector: 'app-calificaciones-evaluacion',
-  imports: [EstadoCarga, EstadoError, EstadoVacio, RouterLink],
+  imports: [EstadoCarga, EstadoError, EstadoVacio, NombreEstudiante, RouterLink],
   templateUrl: './calificaciones-evaluacion.html',
   styleUrl: './calificaciones-evaluacion.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -94,6 +115,12 @@ export class CalificacionesEvaluacion implements ConCambiosSinGuardar {
   private readonly auth = inject(AuthService);
   private readonly ruta = inject(ActivatedRoute);
   private readonly router = inject(Router);
+
+  protected readonly esEscritorio = inject(Pantalla).esEscritorio;
+  protected readonly nombres = new NombresEstudiantes(
+    inject(PersonasService),
+    crearLimitador(MAXIMO_NOMBRES_A_LA_VEZ),
+  );
 
   private readonly evaluacionId = toSignal(
     this.ruta.paramMap.pipe(map((params) => enteroPositivo(params.get('evaluacionId')))),
@@ -135,9 +162,48 @@ export class CalificacionesEvaluacion implements ConCambiosSinGuardar {
     return datos ? aQueryParams(datos.asignacion.id, datos.subperiodo.id) : {};
   });
 
+  private readonly armadas = computed(() => {
+    const datos = this.datos();
+    return datos ? armarFilas(datos.matriculas, datos.calificaciones) : { filas: [], sinMatricula: [] };
+  });
+
+  /** Una fila por matrícula ACTIVA, en su orden. Se rearma con cada carga. */
+  protected readonly filas = linkedSignal<FilaCalificacion[]>(() => this.armadas().filas);
+
+  /** Notas de estudiantes sin matrícula ACTIVA en el curso: solo lectura. */
+  protected readonly sinMatricula = computed<NotaSinMatricula[]>(() => this.armadas().sinMatricula);
+
+  /** El subperiodo puede pasar a CERRADO sin recargar la página (lo cierra un DIRECTIVO mientras se guarda). */
+  protected readonly subperiodo = linkedSignal(() => this.datos()?.subperiodo ?? null);
+  protected readonly cerrado = computed(() => this.subperiodo()?.estado === 'CERRADO');
+
+  /** "28 de 40 estudiantes con nota" */
+  protected readonly progreso = computed(() => {
+    const filas = this.filas();
+    const conNota = filas.filter((f) => f.guardada !== null).length;
+    return `${conNota} de ${filas.length} ${filas.length === 1 ? 'estudiante' : 'estudiantes'} con nota`;
+  });
+
+  /** "Notas de Prueba 1, Matemática · 1° Medio A" */
+  protected readonly descripcionLista = computed(() => {
+    const datos = this.datos();
+    return datos ? `Notas de ${datos.evaluacion.nombre}, ${datos.asignacion.nombre}` : '';
+  });
+
   protected readonly filasEsqueleto = FILAS_ESQUELETO;
+  protected readonly formatearNota = formatearNota;
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.nombres.cancelar());
+
+    // Todos los nombres de cada carga, en orden de matrícula y luego los de las notas sin matrícula.
+    // Depende de la carga, no de las filas: editar una nota no vuelve a pedir nombres.
+    effect(() => {
+      const { filas, sinMatricula } = this.armadas();
+      const ids = [...filas.map((f) => f.estudianteId), ...sinMatricula.map((n) => n.estudianteId)];
+      untracked(() => this.nombres.cargar(ids));
+    });
+
     // Los query params se corrigen con los de la evaluación, sin dejar la URL anterior en el historial.
     effect(() => {
       const seleccion = this.seleccion();

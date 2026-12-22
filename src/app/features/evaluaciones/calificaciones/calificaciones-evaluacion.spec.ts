@@ -16,6 +16,7 @@ import {
   SubperiodoAcademico,
 } from '../../../core/academico/academico.models';
 import { AuthService } from '../../../core/auth/sesion/auth.service';
+import { Pantalla } from '../../../core/layout/pantalla';
 import { salidaSinGuardarGuard } from '../../../core/navegacion/salida-sin-guardar.guard';
 import { Calificacion, Evaluacion } from '../../../core/notas/notas.models';
 import { ConfirmacionSalida } from '../../../shared/confirmar-salida/confirmar-salida';
@@ -79,6 +80,17 @@ function matricula(id: number, estudianteId: number): Matricula {
 const MATRICULAS = [matricula(1, 300), matricula(2, 301)];
 const CALIFICACIONES: Calificacion[] = [{ id: 50, evaluacionId: 21, estudianteId: 300, resultado: 5.5 }];
 
+const URL_ESTUDIANTES = '/api/estudiantes/estudiantes';
+const URL_PERSONA_ROLES = '/api/identidad/persona-roles';
+const URL_PERSONAS = '/api/identidad/personas';
+
+/** Cada estudiante resuelve su nombre en 3 llamadas: estudiante → persona-rol → persona. */
+function esDeNombre(r: { url: string }): boolean {
+  return [URL_ESTUDIANTES, URL_PERSONA_ROLES, URL_PERSONAS].some((base) => r.url.startsWith(`${base}/`));
+}
+
+const esEscritorio = signal(true);
+
 /** Normaliza el espacio duro de "30 %" y los saltos de línea del template. */
 function texto(el: Element | null): string | null {
   return el ? el.textContent!.replace(/ /g, ' ').replace(/\s+/g, ' ').trim() : null;
@@ -101,14 +113,21 @@ describe('CalificacionesEvaluacion', () => {
         provideLocationMocks(),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: AuthService, useValue: { personaRolActivo: signal<number | null>(7) } },
+        // `sesion` lo lee la caché de nombres para vaciarse al cerrar la sesión.
+        { provide: AuthService, useValue: { personaRolActivo: signal<number | null>(7), sesion: signal({}) } },
         { provide: ConfirmacionSalida, useValue: { preguntar: vi.fn() } },
+        { provide: Pantalla, useValue: { esEscritorio: esEscritorio.asReadonly() } },
       ],
     });
     http = TestBed.inject(HttpTestingController);
+    esEscritorio.set(true);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    // Las pruebas que no miran los nombres dejan sus cadenas sin responder.
+    http.match(esDeNombre);
+    http.verify();
+  });
 
   async function asentar(harness: RouterTestingHarness): Promise<void> {
     for (let i = 0; i < 4; i++) {
@@ -139,24 +158,30 @@ describe('CalificacionesEvaluacion', () => {
     http.expectOne(`${URL}/asignaturas`).flush(ASIGNATURAS);
   }
 
+  interface OpcionesDetalle {
+    subperiodos?: SubperiodoAcademico[];
+    matriculas?: Matricula[];
+    calificaciones?: Calificacion[];
+  }
+
   /** Responde la segunda tanda: subperiodos del año, matrículas ACTIVA del curso y notas de la evaluación. */
-  function responderDetalle(subperiodos: SubperiodoAcademico[] = SUBPERIODOS): void {
-    http.expectOne(`${URL}/periodos-academicos/2/subperiodos`).flush(subperiodos);
+  function responderDetalle(opciones: OpcionesDetalle = {}): void {
+    http.expectOne(`${URL}/periodos-academicos/2/subperiodos`).flush(opciones.subperiodos ?? SUBPERIODOS);
     const matriculas = http.expectOne((r) => r.url === `${URL}/matriculas`);
     expect(matriculas.request.params.get('cursoId')).toBe('10');
     expect(matriculas.request.params.get('estado')).toBe('ACTIVA');
-    matriculas.flush(MATRICULAS);
+    matriculas.flush(opciones.matriculas ?? MATRICULAS);
     const calificaciones = http.expectOne((r) => r.url === URL_CALIFICACIONES);
     expect(calificaciones.request.params.get('evaluacionId')).toBe('21');
-    calificaciones.flush(CALIFICACIONES);
+    calificaciones.flush(opciones.calificaciones ?? CALIFICACIONES);
   }
 
-  async function abrirListo(url?: string) {
+  async function abrirListo(url?: string, opciones: OpcionesDetalle = {}) {
     const abierto = await abrir(url);
     pedirEvaluacion().flush(EVALUACION);
     responderOferta();
     await asentar(abierto.harness);
-    responderDetalle();
+    responderDetalle(opciones);
     await asentar(abierto.harness);
     return abierto;
   }
@@ -225,7 +250,7 @@ describe('CalificacionesEvaluacion', () => {
     it('con los valores correctos no navega ni vuelve a cargar', async () => {
       const { navegar } = await abrirListo();
       expect(navegar).not.toHaveBeenCalled();
-      http.expectNone(() => true);
+      http.expectNone((r) => !esDeNombre(r));
     });
   });
 
@@ -260,7 +285,7 @@ describe('CalificacionesEvaluacion', () => {
       pedirEvaluacion().flush(EVALUACION);
       responderOferta();
       await asentar(harness);
-      responderDetalle([{ ...SUBPERIODOS[0], id: 77 }]);
+      responderDetalle({ subperiodos: [{ ...SUBPERIODOS[0], id: 77 }] });
       await asentar(harness);
       expect(noEncontrada(el)).toBe('No encontramos esta evaluación');
     });
@@ -317,6 +342,229 @@ describe('CalificacionesEvaluacion', () => {
 
       expect(texto(el.querySelector('app-estado-error .mensaje'))).toBe('No tienes permiso para hacer esto.');
       expect(el.querySelector('.reintentar')).toBeNull();
+    });
+  });
+
+  describe('lista de estudiantes', () => {
+    /** Ids de persona-rol y persona derivados del estudiante, para seguir la cadena en las pruebas. */
+    function responderNombre(estudianteId: number, nombres = `Nombre${estudianteId}`, apellidos = 'Pérez'): void {
+      http.expectOne(`${URL_ESTUDIANTES}/${estudianteId}`).flush({ id: estudianteId, personaRolId: estudianteId + 1000 });
+      http.expectOne(`${URL_PERSONA_ROLES}/${estudianteId + 1000}`).flush({
+        id: estudianteId + 1000,
+        personaId: estudianteId + 2000,
+        nombreRol: 'ESTUDIANTE',
+        estado: 'ACTIVO',
+        fechaInicio: '2026-03-01',
+        fechaTermino: '2026-12-20',
+      });
+      http.expectOne(`${URL_PERSONAS}/${estudianteId + 2000}`).flush({
+        id: estudianteId + 2000,
+        nombres,
+        apellidos,
+        usuario: `e${estudianteId}`,
+      });
+    }
+
+    /** Cadenas en curso: cada una tiene exactamente una petición pendiente. */
+    const cadenasEnCurso = () => http.match(esDeNombre);
+
+    const filas = (el: HTMLElement) => Array.from(el.querySelectorAll<HTMLElement>('tbody tr.fila'));
+    const campo = (el: HTMLElement, estudianteId: number) =>
+      el.querySelector<HTMLInputElement>(`#nota-${estudianteId}`);
+
+    it('muestra a los estudiantes en el orden de las matrículas, con avatar, nombre y su nota', async () => {
+      const { harness, el } = await abrirListo(undefined, {
+        matriculas: [matricula(1, 301), matricula(2, 300)],
+      });
+      responderNombre(301, 'Bruno', 'Soto');
+      responderNombre(300, 'Ana', 'Pérez');
+      await asentar(harness);
+
+      const tabla = el.querySelector('table')!;
+      expect(texto(tabla.querySelector('caption'))).toBe('Notas de Prueba 1, Matemática · 1° Medio A');
+      expect(Array.from(tabla.querySelectorAll('th')).map((th) => texto(th))).toEqual(['Estudiante', 'Nota', 'Estado']);
+      expect(filas(el).map((f) => f.getAttribute('data-estudiante'))).toEqual(['301', '300']);
+      expect(texto(filas(el)[0].querySelector('.nombre'))).toBe('Bruno Soto');
+      expect(filas(el)[0].querySelector('app-avatar')).not.toBeNull();
+      expect(campo(el, 301)!.value).toBe('');
+      expect(campo(el, 300)!.value).toBe('5,5');
+    });
+
+    it('muestra el progreso en texto neutro', async () => {
+      const { el } = await abrirListo();
+      const progreso = el.querySelector('.progreso')!;
+      expect(texto(progreso)).toBe('1 de 2 estudiantes con nota');
+      expect(progreso.outerHTML).not.toContain('rojo');
+    });
+
+    it('pide los nombres de todos, nunca más de 4 cadenas a la vez y en orden de matrícula', async () => {
+      const ids = [300, 301, 302, 303, 304, 305];
+      const { harness } = await abrirListo(undefined, {
+        matriculas: ids.map((id, i) => matricula(i + 1, id)),
+        calificaciones: [],
+      });
+
+      // `match` saca del controlador lo que devuelve: aquí se lleva la cuenta de las que siguen abiertas.
+      let abiertas = cadenasEnCurso();
+      const responder = (url: string, cuerpo: object) => {
+        const req = abiertas.find((r) => r.request.url === url)!;
+        abiertas = abiertas.filter((r) => r !== req);
+        req.flush(cuerpo);
+        abiertas.push(...cadenasEnCurso());
+      };
+      const urls = () => abiertas.map((r) => r.request.url);
+
+      expect(urls()).toEqual([300, 301, 302, 303].map((id) => `${URL_ESTUDIANTES}/${id}`));
+
+      // Avanzar dentro de una cadena no deja entrar a otra: sigue habiendo 4 en curso.
+      responder(`${URL_ESTUDIANTES}/300`, { id: 300, personaRolId: 1300 });
+      expect(abiertas).toHaveLength(4);
+      expect(urls()).toContain(`${URL_PERSONA_ROLES}/1300`);
+      expect(urls()).not.toContain(`${URL_ESTUDIANTES}/304`);
+
+      responder(`${URL_PERSONA_ROLES}/1300`, {
+        id: 1300,
+        personaId: 2300,
+        nombreRol: 'ESTUDIANTE',
+        estado: 'ACTIVO',
+        fechaInicio: '2026-03-01',
+        fechaTermino: '2026-12-20',
+      });
+      expect(abiertas).toHaveLength(4);
+
+      // Terminar la cadena completa deja entrar a la siguiente, en orden de matrícula.
+      responder(`${URL_PERSONAS}/2300`, { id: 2300, nombres: 'Ana', apellidos: 'Pérez', usuario: 'ana' });
+      await asentar(harness);
+      abiertas.push(...cadenasEnCurso());
+      expect(abiertas).toHaveLength(4);
+      expect(urls()).toContain(`${URL_ESTUDIANTES}/304`);
+      expect(urls()).not.toContain(`${URL_ESTUDIANTES}/305`);
+    });
+
+    it('el campo está deshabilitado con el esqueleto hasta tener el nombre, y se etiqueta con él', async () => {
+      const { harness, el } = await abrirListo();
+      expect(filas(el)[0].querySelector('app-persona-nombre .esqueleto')).not.toBeNull();
+      expect(campo(el, 300)!.disabled).toBe(true);
+
+      responderNombre(300, 'Ana', 'Pérez');
+      await asentar(harness);
+      const nota = campo(el, 300)!;
+      expect(nota.disabled).toBe(false);
+      expect(nota.type).toBe('text');
+      expect(nota.getAttribute('inputmode')).toBe('decimal');
+      const etiqueta = nota
+        .getAttribute('aria-labelledby')!
+        .split(' ')
+        .map((id) => texto(el.querySelector(`#${id}`)))
+        .join(' ');
+      expect(etiqueta).toBe('Nota de Ana Pérez');
+      expect(campo(el, 301)!.disabled).toBe(true);
+    });
+
+    it('si un nombre falla muestra "No pudimos cargar el nombre" y Reintentar pide solo esa fila', async () => {
+      const { harness, el } = await abrirListo();
+      http.expectOne(`${URL_ESTUDIANTES}/300`).flush(null, { status: 500, statusText: 'Error' });
+      responderNombre(301);
+      await asentar(harness);
+
+      const fila = filas(el)[0];
+      expect(texto(fila.querySelector('.falla-nombre'))).toBe('No pudimos cargar el nombre Reintentar');
+      // La nota guardada se sigue viendo, pero el campo sigue deshabilitado.
+      expect(campo(el, 300)!.value).toBe('5,5');
+      expect(campo(el, 300)!.disabled).toBe(true);
+
+      fila.querySelector<HTMLButtonElement>('.reintentar-nombre')!.click();
+      await asentar(harness);
+      expect(cadenasEnCurso().map((r) => r.request.url)).toEqual([`${URL_ESTUDIANTES}/300`]);
+    });
+
+    it('volver a la misma evaluación no repite peticiones de nombre', async () => {
+      const { harness, el } = await abrirListo();
+      responderNombre(300);
+      responderNombre(301);
+      await asentar(harness);
+
+      await harness.navigateByUrl('/evaluaciones');
+      await harness.navigateByUrl('/evaluaciones/21/calificaciones?asignacion=40&subperiodo=9');
+      pedirEvaluacion().flush(EVALUACION);
+      responderOferta();
+      await asentar(harness);
+      responderDetalle();
+      await asentar(harness);
+
+      http.expectNone(esDeNombre);
+      expect(texto(filas(el)[1].querySelector('.nombre'))).toBe('Nombre301 Pérez');
+    });
+
+    it('al salir de la pantalla se cancelan los nombres en cola', async () => {
+      const ids = [300, 301, 302, 303, 304, 305];
+      const { harness } = await abrirListo(undefined, { matriculas: ids.map((id, i) => matricula(i + 1, id)) });
+      const enCurso = cadenasEnCurso();
+      expect(enCurso).toHaveLength(4);
+
+      await harness.navigateByUrl('/evaluaciones');
+      await asentar(harness);
+      for (const req of enCurso) if (!req.cancelled) req.flush({ id: 1, personaRolId: 1 });
+      http.match(esDeNombre);
+      await asentar(harness);
+      http.expectNone(`${URL_ESTUDIANTES}/304`);
+      http.expectNone(`${URL_ESTUDIANTES}/305`);
+    });
+
+    it('vacío: "Este curso no tiene estudiantes con matrícula activa", sin progreso', async () => {
+      const { el } = await abrirListo(undefined, { matriculas: [], calificaciones: [] });
+      expect(texto(el.querySelector('.vacio h2'))).toBe('Este curso no tiene estudiantes con matrícula activa');
+      expect(el.querySelector('table')).toBeNull();
+      expect(el.querySelector('.progreso')).toBeNull();
+    });
+
+    it('las notas de estudiantes sin matrícula activa van aparte, solo lectura, también sin matrículas', async () => {
+      const { harness, el } = await abrirListo(undefined, {
+        matriculas: [],
+        calificaciones: [{ id: 51, evaluacionId: 21, estudianteId: 999, resultado: 4 }],
+      });
+      responderNombre(999, 'Carla', 'Ríos');
+      await asentar(harness);
+
+      expect(el.querySelector('.vacio')).not.toBeNull();
+      const seccion = el.querySelector('.sin-matricula')!;
+      expect(texto(seccion.querySelector('h2'))).toBe('Estudiantes sin matrícula activa con nota');
+      const item = seccion.querySelector('.nota-sin-matricula')!;
+      expect(texto(item.querySelector('.nombre'))).toBe('Carla Ríos');
+      expect(texto(item.querySelector('.nota-texto'))).toBe('4,0');
+      expect(seccion.querySelector('input')).toBeNull();
+    });
+
+    it('subperiodo CERRADO: aviso con candado, notas como texto, sin campos ni Guardar', async () => {
+      const { el } = await abrirListo(undefined, { subperiodos: [{ ...SUBPERIODOS[0], estado: 'CERRADO' }] });
+
+      const aviso = el.querySelector('.cerrado')!;
+      expect(texto(aviso)).toBe('Este subperiodo está cerrado. Puedes revisar las notas, pero no modificarlas.');
+      expect(aviso.querySelector('.icono-candado')!.getAttribute('aria-hidden')).toBe('true');
+      expect(el.querySelectorAll('input')).toHaveLength(0);
+      expect(filas(el).map((f) => texto(f.querySelector('.nota-texto')))).toEqual(['5,5', 'Sin nota']);
+      expect(Array.from(el.querySelectorAll('button')).some((b) => texto(b)?.startsWith('Guardar'))).toBe(false);
+    });
+
+    it('subperiodo ABIERTO: sin aviso de cerrado', async () => {
+      const { el } = await abrirListo();
+      expect(el.querySelector('.cerrado')).toBeNull();
+    });
+
+    it('móvil: una fila por estudiante con nombre, campo de al menos 44 px y estado, sin tabla', async () => {
+      esEscritorio.set(false);
+      const { harness, el } = await abrirListo();
+      responderNombre(300, 'Ana', 'Pérez');
+      await asentar(harness);
+
+      expect(el.querySelector('table')).toBeNull();
+      const lista = el.querySelector('ul.filas-movil')!;
+      expect(lista.getAttribute('aria-label')).toBe('Notas de Prueba 1, Matemática · 1° Medio A');
+      const items = lista.querySelectorAll('li.fila');
+      expect(items).toHaveLength(2);
+      expect(texto(items[0].querySelector('.nombre'))).toBe('Ana Pérez');
+      expect(items[0].querySelector('input.nota')!.className).toContain('min-h-11');
+      expect(items[0].querySelector('.estado')).not.toBeNull();
     });
   });
 });

@@ -1,0 +1,24 @@
+@let e = estado();
+@if (e.tipo === 'cargando') {
+  <app-persona-nombre class="cargando-nombre" enEspera />
+} @else if (e.tipo === 'listo') {
+  <app-avatar
+    class="mr-2"
+    tamano="sm"
+    [personaId]="e.nombre.personaId"
+    [nombres]="e.nombre.nombres"
+    [apellidos]="e.nombre.apellidos"
+  />
+  <span class="nombre truncate" [attr.id]="idNombre() ?? null">{{ e.nombre.nombreCompleto }}</span>
+} @else {
+  <span class="falla-nombre flex flex-wrap items-center gap-x-2">
+    <span [attr.id]="idNombre() ?? null">No pudimos cargar el nombre</span>
+    <button
+      type="button"
+      class="reintentar-nombre inline-flex min-h-11 items-center rounded-sm px-2 font-medium text-sige-tinta underline underline-offset-4 hover:bg-sige-tinta/5"
+      (click)="reintentar.emit()"
+    >
+      Reintentar
+    </button>
+  </span>
+}
