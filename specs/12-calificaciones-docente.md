@@ -1,6 +1,6 @@
 # SPEC 12 — Calificaciones del docente
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 01, SPEC 02, SPEC 05, SPEC 06, SPEC 07, SPEC 10, SPEC 11
 > **Fecha:** 2026-12-21
 > **Objetivo:** Que el DOCENTE, desde una evaluación de su lista, vea a los estudiantes del curso con su nota y cargue o modifique las notas con el teclado, guardando solo las filas cambiadas.
